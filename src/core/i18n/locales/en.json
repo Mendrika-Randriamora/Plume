@@ -454,9 +454,8 @@
       "details": "Couldn't load details"
     },
     "search": {
-      "title": "Search applications",
-      "hint": "Search the applications in your menu",
-      "placeholder": "Search for an application..."
+      "placeholder": "Search for an application...",
+      "clear": "Clear search"
     },
     "filter": {
       "label": "Package manager",

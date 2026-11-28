@@ -454,9 +454,8 @@
       "details": "Erreur lors du chargement des détails"
     },
     "search": {
-      "title": "Rechercher une application",
-      "hint": "Recherchez parmi les applications du menu",
-      "placeholder": "Rechercher une application..."
+      "placeholder": "Rechercher une application...",
+      "clear": "Effacer la recherche"
     },
     "filter": {
       "label": "Gestionnaire",

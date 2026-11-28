@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Card, Loading, Notice, PageHeader, RefreshCw, Search } from "@/core/ui";
+import { Button, Card, Loading, Notice, PageHeader, RefreshCw, Search, X } from "@/core/ui";
 import { translate } from "@/core/i18n";
 import { usePermission } from "@/core/settings/SettingsProvider";
 import { refreshApplications, listApplications, searchApplications, uninstallApplication, getApplicationDetails, launchApplication } from "./api";
@@ -209,18 +209,27 @@ export function ApplicationsPage() {
       {!allowed && <Notice>{t("common.systemChangesDisabled")}</Notice>}
       {error && <Notice>{error}</Notice>}
 
-      <Card title={t("applications.search.title")} hint={t("applications.search.hint")}>
-        <div className="search-container">
-          <Search size={18} className="search-icon" />
-          <input
-            type="text"
-            className="search-input"
-            placeholder={t("applications.search.placeholder")}
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-          />
-        </div>
-      </Card>
+      <div className="proc-search">
+        <Search size={15} strokeWidth={1.75} />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={t("applications.search.placeholder")}
+          aria-label={t("applications.search.placeholder")}
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            className="proc-search-clear"
+            onClick={() => setSearchQuery("")}
+            title={t("applications.search.clear")}
+            aria-label={t("applications.search.clear")}
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
 
       <Card
         title={t("applications.installed.title")}
