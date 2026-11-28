@@ -32,7 +32,6 @@ import type {
   WatchedPort,
   WatchedRow,
 } from "./types";
-import "./porter.css";
 
 const FILTER_ORDER: readonly PortStatus[] = ["free", "busy", "system"];
 
