@@ -55,7 +55,7 @@ export default function App() {
 
   return (
     <NavContext.Provider value={{ go: setCurrent }}>
-      <div className={`shell ${settings.interfaceV2 ? "shell-card" : ""}`}>
+      <div className={`shell ${settings.roundedInterface ? "shell-rounded" : ""}`}>
         {showTitleBar && <TitleBar title={t(page.label)} />}
         <div className="shell-body">
           <Sidebar current={current} onSelect={setCurrent} />

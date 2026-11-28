@@ -220,7 +220,7 @@ export function SettingsPage() {
           font: DEFAULTS.font,
           fontSize: DEFAULTS.fontSize,
           iconLibrary: DEFAULTS.iconLibrary,
-          interfaceV2: DEFAULTS.interfaceV2,
+          roundedInterface: DEFAULTS.roundedInterface,
           baseLight: DEFAULTS.baseLight,
           baseDark: DEFAULTS.baseDark,
           textLight: DEFAULTS.textLight,
@@ -359,13 +359,13 @@ export function SettingsPage() {
           </div>
           <label className="field">
             <span>
-              {t("settings.appearance.interfaceV2")}
-              <span className="muted small block">{t("settings.appearance.interfaceV2Hint")}</span>
+              {t("settings.appearance.roundedInterface")}
+              <span className="muted small block">{t("settings.appearance.roundedInterfaceHint")}</span>
             </span>
             <input
               type="checkbox"
-              checked={s.interfaceV2}
-              onChange={(e) => update({ interfaceV2: e.target.checked })}
+              checked={s.roundedInterface}
+              onChange={(e) => update({ roundedInterface: e.target.checked })}
             />
           </label>
           <div className="field">

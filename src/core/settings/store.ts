@@ -27,7 +27,7 @@ export interface Settings {
   sidebarWidth: number; // largeur de la barre de navigation (px)
   pageOrder: string[]; // ordre des pages dans la barre latérale (vide = ordre du registre)
   hiddenPages: string[]; // pages masquées de la barre latérale
-  interfaceV2: boolean; // page encadrée dans une carte arrondie
+  roundedInterface: boolean; // coins arrondis ; désactivé = interface sans arrondi
   titleBar: TitleBarMode; // barre de titre personnalisée intégrée ou barre système native
   iconLibrary: IconLibrary; // bibliothèque d'icônes de l'interface (lucide, sketchy)
   permissions: Permissions;
@@ -53,13 +53,16 @@ export const DEFAULTS: Settings = {
   // Les pages Configuration et Démarrage sont masquées par défaut : elles
   // s'ouvrent depuis la barre de recherche ou depuis les réglages.
   hiddenPages: ["config", "startup"],
-  interfaceV2: true,
+  roundedInterface: true,
   titleBar: "custom",
   iconLibrary: "sketchy",
   permissions: { scanHome: true, deleteFiles: true, systemChanges: true, internetAccess: true },
 };
 
 const KEY = "plume.settings.v1";
+
+/** Ancien nom du réglage d'interface, conservé pour les profils existants. */
+type StoredSettings = Partial<Settings> & { interfaceV2?: boolean };
 
 /** Ne garde que des identifiants de page valides (chaînes de caractères). */
 const pageIds = (value: unknown): string[] =>
@@ -69,10 +72,17 @@ export function load(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return DEFAULTS;
-    const p = JSON.parse(raw) as Partial<Settings>;
+    const { interfaceV2, ...p } = JSON.parse(raw) as StoredSettings;
+    const roundedInterface =
+      typeof p.roundedInterface === "boolean"
+        ? p.roundedInterface
+        : typeof interfaceV2 === "boolean"
+          ? interfaceV2
+          : DEFAULTS.roundedInterface;
     return {
       ...DEFAULTS,
       ...p,
+      roundedInterface,
       lang: isLang(p.lang) ? p.lang : DEFAULTS.lang,
       sidebarWidth:
         typeof p.sidebarWidth === "number" && Number.isFinite(p.sidebarWidth)
