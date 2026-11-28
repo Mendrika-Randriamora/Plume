@@ -857,3 +857,35 @@ label.field { cursor: pointer; }
     grid-template-columns: 62px minmax(0, 1fr) 32px;
   }
 }
+
+/* Section À propos et mentions légales : un seul bloc, plusieurs sections */
+.about-section + .about-section { margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--line); }
+.about-section h3 { margin-bottom: 8px; font-size: 1.05em; font-weight: 600; }
+.about-hero { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.about-hero-mark { display: flex; align-items: center; justify-content: center; flex: none; width: 88px; height: 88px; border-radius: var(--radius); background: var(--hover); color: var(--ink); }
+.about-hero-details { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.about-hero-details h3 { margin-bottom: 0; font-size: 1.35em; }
+.about-spaced { margin-top: 10px; }
+.about-warning { display: flex; align-items: flex-start; gap: 12px; padding: 14px 16px; border-radius: var(--radius); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+.about-warning > svg { flex: none; margin-top: 2px; color: var(--warn); }
+.about-warning h3 { margin-bottom: 4px; }
+.about-path { margin-top: 10px; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--panel); font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 0.85em; overflow-wrap: anywhere; }
+.about-subtitle { margin-top: 16px; font-size: 1em; font-weight: 600; }
+.about-license { margin-top: 8px; max-height: 260px; overflow-y: auto; padding: 12px; border-radius: var(--radius-sm); background: var(--panel); font-family: ui-monospace, "DejaVu Sans Mono", monospace; font-size: 0.82em; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+.about-legal { margin-top: 8px; }
+.about-legal p { margin: 8px 0; line-height: 1.55; }
+.about-credits { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 12px 0 0; padding: 0; list-style: none; }
+.about-credits li { min-width: 0; }
+.about-section .repo-link { display: inline; margin: 0; padding: 0; border: 0; background: none; appearance: none; font: inherit; color: inherit; }
+.about-section .repo-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.about-placeholder { color: var(--muted); cursor: default; }
+.about-link-hint { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.about-licenses-dialog { width: 92%; max-width: 760px; }
+.about-licenses-search { margin-bottom: 8px; }
+.about-licenses-count { margin-bottom: 8px; }
+.about-licenses { max-height: 52vh; overflow: auto; white-space: pre-wrap; word-break: break-word; }
+@media (max-width: 640px) {
+  .about-hero-mark { width: 64px; height: 64px; }
+  .about-link-hint { display: none; }
+  .about-licenses-dialog { width: 96%; }
+}

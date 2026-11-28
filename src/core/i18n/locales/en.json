@@ -83,7 +83,8 @@
     "porter_unavailable": "Couldn't read the port table.",
     "porter_scan_failed": "Reading ports failed.",
     "invalid_title_bar_mode": "This title bar mode is not recognized.",
-    "title_bar_write_failed": "Could not save the title bar mode."
+    "title_bar_write_failed": "Could not save the title bar mode.",
+    "licenses_unavailable": "Couldn't read the third-party licenses."
   },
   "updater": {
     "banner": {
@@ -668,6 +669,9 @@
       "wayland": "Wayland",
       "x11": "X11"
     },
+    "aboutApp": {
+      "hint": "Identity, license, privacy, legal notices and third-party components of Plume."
+    },
     "reset": "Reset",
     "resetAll": "Reset All",
     "app": {
@@ -753,11 +757,6 @@
         "title": "Allow internet access",
         "description": "Required for Plume updates: check and download. Your internet connection is only used for that."
       }
-    },
-    "privacy": {
-      "title": "Privacy policy",
-      "hint": "How Plume handles your data.",
-      "text": "Plume runs entirely on your computer. No data is collected or sent. It only reads your home folder (ignoring dependency folders such as node_modules or vendor) and never permanently deletes your files: they go to the trash. System changes go through your distribution's permission prompt. Your settings are stored locally."
     }
   },
   "startup": {
@@ -842,5 +841,8 @@
       "cronUnavailable": "No cron service was found on this system.",
       "crontab": "Couldn't update your crontab."
     }
+  },
+  "about": {
+    "title": "About"
   }
 }

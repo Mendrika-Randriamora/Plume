@@ -40,6 +40,15 @@ src-tauri/src/
 **Ajouter une page** : créer `src/pages/ma-page/` avec un `index.ts` exportant `page`, l'ajouter dans
 `registry.ts` ; côté Rust, créer `src-tauri/src/modules/ma_page/mod.rs` et enregistrer ses commandes dans `main.rs`.
 
+## À propos & mentions légales
+
+La section **À propos** est accessible dans **Réglages**. Version, éditeur, liens de support,
+avertissement, confidentialité, licence MIT, crédits, composants tiers, CGU et politique de
+confidentialité sont réunis dans un seul bloc. Tous ses textes et liens se modifient au même endroit :
+`src/pages/about/content.json`. Les CGU suivent le modèle classique d'une application open source
+sous MIT ; la politique de confidentialité reprend l'ancienne sous-section Réglages, désormais
+supprimée, et décrit précisément les données locales et l'unique échange réseau (mises à jour GitHub).
+
 ## Comportement et sécurité
 
 - Gestionnaires pris en charge : apt, pacman, dnf. Actions système via `pkexec`.
@@ -47,3 +56,7 @@ src-tauri/src/
 - Les chemins hors de `/home` sont refusés côté Rust.
 - Températures : lues via les capteurs du noyau (hwmon) ; `nvidia-smi` en secours pour le GPU. Un capteur absent n'est simplement pas affiché (la RAM en a rarement).
 - Réglages (thème, police, couleur RGB, autorisations) : stockés localement.
+- Licences des dépendances : `npm run licenses` régénère `THIRD-PARTY-LICENSES.txt` (paquets npm de
+  production + crates Rust). La commande est lancée automatiquement avant `npm run build`, donc avant
+  `npm run tauri build`. Le fichier est embarqué comme ressource Tauri et consultable hors ligne
+  depuis la section À propos des réglages. `npm run licenses:strict` échoue si une licence incompatible est détectée.

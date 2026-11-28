@@ -16,7 +16,8 @@ fn main() {
         .manage(modules::resources::ResourcesState::default())
         .manage(modules::processes::ProcessesState::default())
         .plugin(tauri_plugin_process::init())
-        .plugin(tauri_plugin_dialog::init());
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_opener::init());
 
     // Les mises à jour automatiques ne concernent que les bureaux (Linux, Windows, macOS).
     #[cfg(desktop)]
@@ -37,6 +38,8 @@ fn main() {
 
     builder
         .invoke_handler(tauri::generate_handler![
+            modules::about::local_paths,
+            modules::about::third_party_licenses,
             modules::appearance::title_bar_mode,
             modules::appearance::set_title_bar_mode,
             modules::appearance::sync_app_icon,

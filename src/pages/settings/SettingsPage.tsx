@@ -5,9 +5,9 @@ import {
   Button,
   Card,
   ChevronRight,
+  FileText,
   GripVertical,
   Info,
-  Lock,
   PageHeader,
   Palette,
   PanelLeftClose,
@@ -22,6 +22,7 @@ import { resolveDark, FONTS } from "@/core/settings/theme";
 import { DEFAULTS } from "@/core/settings/store";
 import type { FontKey, IconLibrary, Permissions, Rgb, ThemeMode } from "@/core/settings/store";
 import { orderedPages } from "@/pages/registry";
+import { AboutPage } from "@/pages/about/AboutPage";
 import { SystemAbout } from "./components/SystemAbout";
 
 const THEMES = [
@@ -78,7 +79,7 @@ const SECTIONS = [
   { id: "appearance", icon: Palette, titleKey: "settings.appearance.title", hintKey: "settings.appearance.hint" },
   { id: "navigation", icon: PanelLeftClose, titleKey: "settings.navigation.title", hintKey: "settings.navigation.hint" },
   { id: "permissions", icon: ShieldCheck, titleKey: "settings.permissions.title", hintKey: "settings.permissions.hint" },
-  { id: "privacy", icon: Lock, titleKey: "settings.privacy.title", hintKey: "settings.privacy.hint" },
+  { id: "aboutApp", icon: FileText, titleKey: "about.title", hintKey: "settings.aboutApp.hint" },
 ] as const;
 
 type SectionId = (typeof SECTIONS)[number]["id"];
@@ -234,7 +235,7 @@ export function SettingsPage() {
       case "permissions":
         update({ permissions: { ...DEFAULTS.permissions } });
         break;
-      case "privacy":
+      case "aboutApp":
         break;
     }
   };
@@ -545,13 +546,7 @@ export function SettingsPage() {
         </Card>
       )}
 
-      {section === "privacy" && (
-        <Card>
-          <p className="small">
-            {t("settings.privacy.text")}
-          </p>
-        </Card>
-      )}
+      {section === "aboutApp" && <AboutPage />}
     </>
   );
 }

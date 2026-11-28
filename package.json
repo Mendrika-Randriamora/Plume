@@ -9,7 +9,10 @@
     "tauri": "tauri",
     "lint": "eslint src --ext .ts,.tsx",
     "lint:fix": "eslint src --ext .ts,.tsx --fix",
-    "check:i18n": "node scripts/check-i18n.mjs"
+    "check:i18n": "node scripts/check-i18n.mjs",
+    "licenses": "node scripts/generate-third-party-licenses.mjs",
+    "licenses:strict": "node scripts/generate-third-party-licenses.mjs --strict",
+    "prebuild": "npm run licenses"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -21,6 +24,7 @@
     "@sketchyicons/react": "^0.5.0",
     "@tauri-apps/api": "^2.0.0",
     "@tauri-apps/plugin-dialog": "^2.8.4",
+    "@tauri-apps/plugin-opener": "^2.7.3",
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
     "codemirror": "^6.0.2",
