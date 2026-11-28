@@ -18,9 +18,9 @@ const SettingsContext = createContext<Ctx>(null!);
 
 export function SettingsProvider({ children }: { children: ReactNode }) {
   const [settings, setSettings] = useState<Settings>(load);
-  // Par prudence, on démarre en mode personnalisé : une lecture IPC ratée ne
-  // doit jamais laisser l'utilisateur sans barre de titre.
-  const [titleBarMode, setTitleBarMode] = useState<TitleBarMode>("custom");
+  // On démarre sur la valeur par défaut pour refléter les décorations choisies
+  // à la création de la fenêtre ; la lecture IPC corrige le mode enregistré.
+  const [titleBarMode, setTitleBarMode] = useState<TitleBarMode>(DEFAULTS.titleBar);
 
   // Le mode effectif vient de Rust : c'est le seul moyen de savoir avec
   // certitude si la fenêtre a été créée avec des décorations système.

@@ -54,7 +54,7 @@ export const DEFAULTS: Settings = {
   // s'ouvrent depuis la barre de recherche ou depuis les réglages.
   hiddenPages: ["config", "startup"],
   roundedInterface: true,
-  titleBar: "custom",
+  titleBar: "native",
   iconLibrary: "sketchy",
   permissions: { scanHome: true, deleteFiles: true, systemChanges: true, internetAccess: true },
 };

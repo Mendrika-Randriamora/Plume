@@ -27,10 +27,12 @@ fn title_bar_file() -> std::path::PathBuf {
 }
 
 /// Indique si la préférence enregistrée demande la barre système.
+/// Sans préférence (ou fichier illisible), la barre système est utilisée.
 pub fn stored_title_bar_native() -> bool {
-    std::fs::read_to_string(title_bar_file())
-        .ok()
-        .is_some_and(|raw| is_native_mode(&raw))
+    match std::fs::read_to_string(title_bar_file()) {
+        Ok(raw) => is_native_mode(&raw),
+        Err(_) => true,
+    }
 }
 
 fn is_native_mode(raw: &str) -> bool {
