@@ -83,7 +83,8 @@
     "porter_unavailable": "Impossible de lire la table des ports.",
     "porter_scan_failed": "La lecture des ports a échoué.",
     "invalid_title_bar_mode": "Ce mode de barre de titre n'est pas reconnu.",
-    "title_bar_write_failed": "Impossible d'enregistrer le mode de barre de titre."
+    "title_bar_write_failed": "Impossible d'enregistrer le mode de barre de titre.",
+    "licenses_unavailable": "Impossible de lire les licences tierces."
   },
   "updater": {
     "banner": {
@@ -454,9 +455,8 @@
       "details": "Erreur lors du chargement des détails"
     },
     "search": {
-      "title": "Rechercher une application",
-      "hint": "Recherchez parmi les applications du menu",
-      "placeholder": "Rechercher une application..."
+      "placeholder": "Rechercher une application...",
+      "clear": "Effacer la recherche"
     },
     "filter": {
       "label": "Gestionnaire",
@@ -669,6 +669,9 @@
       "wayland": "Wayland",
       "x11": "X11"
     },
+    "aboutApp": {
+      "hint": "Identité, licence, confidentialité, mentions légales et composants tiers de Plume."
+    },
     "reset": "Réinitialiser",
     "resetAll": "Tout réinitialiser",
     "app": {
@@ -700,8 +703,8 @@
       "iconLibrary": "Bibliothèque d'icônes",
       "iconLibrarySketchy": "Sketchy",
       "iconLibraryLucide": "Lucide",
-      "interfaceV2": "Utiliser la nouvelle interface",
-      "interfaceV2Hint": "Contenu encadré dans une carte arrondie, barre de navigation sur fond assombri.",
+      "roundedInterface": "Interface arrondie",
+      "roundedInterfaceHint": "Activée : coins arrondis et contenu encadré. Désactivée : interface sans arrondi, coins carrés partout.",
       "titleBar": "Barre de titre",
       "titleBarHint": "Personnalisée : barre intégrée à Plume. Native : barre système (Plume redémarre pour appliquer le choix).",
       "titleBarCustom": "Personnalisée",
@@ -754,11 +757,6 @@
         "title": "Autoriser l'accès à Internet",
         "description": "Nécessaire pour les mises à jour de Plume : vérification et téléchargement. Votre connexion Internet est sollicitée uniquement pour cela."
       }
-    },
-    "privacy": {
-      "title": "Politique de confidentialité",
-      "hint": "Comment Plume traite vos données.",
-      "text": "Plume fonctionne entièrement sur votre ordinateur. Aucune donnée n'est collectée ni envoyée. Elle lit uniquement votre dossier personnel (en ignorant les dossiers de dépendances comme node_modules ou vendor) et ne supprime jamais définitivement un de vos fichiers : ils vont à la corbeille. Les modifications du système passent par la fenêtre d'autorisation de votre distribution. Vos réglages sont conservés localement."
     }
   },
   "startup": {
@@ -843,5 +841,8 @@
       "cronUnavailable": "Le service cron est introuvable sur ce système.",
       "crontab": "Impossible de mettre à jour votre crontab."
     }
+  },
+  "about": {
+    "title": "À propos"
   }
 }

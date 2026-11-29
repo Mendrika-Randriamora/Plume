@@ -1,0 +1,210 @@
+{
+  "publisher": "Mendrika-Randriamora",
+  "organization": "Mkrepoka",
+  "year": "2026",
+  "links": {
+    "repository": "https://github.com/Mendrika-Randriamora/Plume",
+    "issues": "https://github.com/Mendrika-Randriamora/Plume/issues",
+    "contactEmail": "mendrika.randriamora13@gmail.com",
+    "porter": "https://porter.t21.dev"
+  },
+  "mitLicense": "MIT License\n\nCopyright (c) 2026 Mendrika-Randriamora\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.",
+  "fr": {
+    "subtitle": "Version, code source, confidentialité et mentions légales de Plume.",
+    "version": "Version {{version}}",
+    "developedBy": "Développée par {{publisher}}",
+    "publishedBy": "Publiée par l'organisation {{organization}}",
+    "versionUnknown": "version inconnue",
+    "source": {
+      "title": "Code source et support",
+      "hint": "Plume est un projet ouvert : vous pouvez consulter le code, signaler un problème ou contacter l'équipe.",
+      "repository": "Dépôt du projet sur GitHub",
+      "issues": "Signaler un problème (Issues)",
+      "email": "Écrire à l'équipe",
+      "missing": "À renseigner"
+    },
+    "warning": {
+      "title": "Avertissement important",
+      "text": "Plume peut modifier ou supprimer des fichiers système (configuration, démarrage, planification, nettoyage). Faites une sauvegarde avant toute modification sensible. L'auteur n'est pas responsable des pertes de données ou des dysfonctionnements."
+    },
+    "privacy": {
+      "title": "Confidentialité et accès réseau",
+      "text": "Plume fonctionne en local et ne collecte, ne stocke ni ne transmet aucune donnée personnelle ni télémétrie. Une connexion réseau est utilisée uniquement pour vérifier et télécharger les mises à jour depuis GitHub, qui peut recevoir l'adresse IP et la version de l'application, selon sa propre politique de confidentialité. Les réglages et données de Plume restent sur votre machine.",
+      "localData": "Vos réglages et la configuration de la page Porter sont conservés dans le stockage local de l'application (clés « plume.settings.v1 » et « plume.porter.v1 »).",
+      "localFiles": "Préférence de barre de titre : {{configFile}}. Sauvegardes des configurations : {{backupsDir}}.",
+      "elevation": "Une fenêtre d'autorisation système (pkexec/polkit sous Linux, UAC sous Windows) peut s'ouvrir pour modifier un fichier système, installer une mise à jour ou désinstaller une application. Plume ne demande jamais ces droits sans une action explicite de votre part."
+    },
+    "license": {
+      "title": "Licence",
+      "summary": "Plume est distribuée sous licence MIT : vous pouvez l'utiliser, la modifier et la redistribuer, y compris à des fins commerciales, à condition de conserver l'avis de copyright et le texte de la licence. Aucune garantie n'est fournie.",
+      "copyright": "© 2026 {{publisher}}",
+      "ownership": "Le nom « Plume », son logo et sa mascotte restent la propriété de l'auteur et ne sont pas couverts par la licence MIT.",
+      "fullTitle": "Texte intégral de la licence MIT"
+    },
+    "trademarks": {
+      "title": "Marques",
+      "text": "Linux, Ubuntu, Windows, macOS et les autres noms cités appartiennent à leurs propriétaires respectifs. Plume n'est affiliée à aucun d'eux."
+    },
+    "credits": {
+      "title": "Crédits",
+      "text": "Plume repose sur les projets et composants suivants :",
+      "inspiration": "La page Porter s'inspire du projet",
+      "inspirationLink": "Porter (porter.t21.dev)",
+      "items": [
+        { "label": "Tauri 2", "url": "https://tauri.app/" },
+        { "label": "React 18 et TypeScript", "url": "https://react.dev/" },
+        { "label": "Vite", "url": "https://vite.dev/" },
+        { "label": "Lucide (icônes)", "url": "https://lucide.dev/" },
+        { "label": "Sketchy Icons (icônes)", "url": "https://www.npmjs.com/package/@sketchyicons/react" },
+        { "label": "CodeMirror 6 (éditeur)", "url": "https://codemirror.net/" },
+        { "label": "ECharts (graphiques)", "url": "https://echarts.apache.org/" },
+        { "label": "i18next (traductions)", "url": "https://www.i18next.com/" },
+        { "label": "Rust : sysinfo, walkdir, dirs, trash et serde", "url": "https://crates.io/" },
+        { "label": "Polices du système (system-ui, serif, monospace) : aucune police n'est téléchargée", "url": "" }
+      ]
+    },
+    "thirdParty": {
+      "title": "Composants tiers",
+      "hint": "Les licences des paquets npm de production et des crates Rust sont fournies avec l'application, même hors ligne.",
+      "button": "Voir les licences tierces",
+      "dialogTitle": "Licences des composants tiers",
+      "dialogHint": "Lecture seule · générées à partir des dépendances de Plume.",
+      "searchPlaceholder": "Rechercher un paquet, une crate ou une licence…",
+      "loading": "Lecture des licences…",
+      "error": "Impossible de lire les licences tierces.",
+      "noResult": "Aucun composant ne correspond à cette recherche.",
+      "results": "{{count}} élément(s) affiché(s) sur {{total}}",
+      "close": "Fermer"
+    },
+    "legal": {
+      "title": "Documents légaux",
+      "updated": "Dernière mise à jour : {{year}}",
+      "termsTitle": "Conditions générales d'utilisation (CGU)",
+      "privacyTitle": "Politique de confidentialité",
+      "terms": [
+        "1. Objet. Les présentes conditions générales d'utilisation (CGU) régissent l'utilisation de Plume, application de bureau distribuée gratuitement sous licence MIT. En installant ou en utilisant Plume, vous acceptez les présentes conditions.",
+        "2. Licence et droits accordés. Plume est un logiciel libre distribué sous licence MIT. Vous êtes autorisé à l'utiliser, à le copier, à le modifier, à le redistribuer et à l'intégrer dans des projets commerciaux, à condition de conserver l'avis de copyright et le texte de la licence. Le texte intégral de la licence MIT figure dans la section « Licence » ci-dessus.",
+        "3. Utilisation normale. Plume est fournie pour faciliter l'administration de votre ordinateur : surveillance des ressources, nettoyage, configurations, démarrage, applications, mises à jour et sauvegardes. Certaines opérations modifient des fichiers système ou lancent des commandes privilégiées. Elles ne sont exécutées qu'après une action explicite de votre part et, sous Linux, après autorisation par pkexec/polkit.",
+        "4. Sauvegardes et corbeille. Avant toute modification sensible, Plume crée une sauvegarde locale. Les fichiers supprimés depuis l'application sont envoyés à la corbeille et ne sont pas supprimés définitivement. Seuls les fichiers temporaires situés sous ~/.cache et la corbeille elle-même peuvent être vidés, après validation explicite. Vous restez responsable de la vérification des sauvegardes et des éléments envoyés à la corbeille.",
+        "5. Mises à jour et réseau. La vérification et le téléchargement des mises à jour utilisent une connexion Internet et le service de publication GitHub. Aucune autre communication réseau n'est effectuée par Plume. GitHub peut recevoir votre adresse IP et la version de l'application, conformément à sa propre politique de confidentialité.",
+        "6. Absence de garantie. Plume est fourni « en l'état », sans garantie d'aucune sorte, expresse ou implicite, notamment quant à son adéquation à un usage particulier, son caractère exempt d'erreurs ou sa compatibilité avec votre environnement. L'utilisation de Plume est à vos risques et périls.",
+        "7. Limitation de responsabilité. Dans les limites permises par la loi, l'auteur et les contributeurs ne peuvent être tenus responsables d'aucun dommage direct ou indirect, perte de données, interruption de service ou dysfonctionnement résultant de l'utilisation de Plume ou de l'impossibilité de l'utiliser.",
+        "8. Propriété intellectuelle. Le nom « Plume », son logo et sa mascotte restent la propriété de l'auteur et ne sont pas couverts par la licence MIT. Les marques et noms de tiers cités dans l'application appartiennent à leurs propriétaires respectifs.",
+        "9. Modification des conditions. Les présentes CGU peuvent être mises à jour pour refléter l'évolution de Plume ou des obligations légales. La date de dernière mise à jour figure en tête de la présente section.",
+        "10. Contact. Pour toute question relative aux présentes conditions, ouvrez un ticket sur le dépôt du projet ou contactez l'éditeur via les moyens indiqués dans la section « Code source et support »."
+      ],
+      "privacy": [
+        "1. Champ d'application. Plume fonctionne entièrement sur votre ordinateur. Elle ne collecte, ne stocke sur aucun serveur et ne transmet aucune donnée personnelle ni télémétrie. La présente politique décrit les seules données que Plume lit ou écrit localement et le seul échange réseau lié aux mises à jour.",
+        "2. Données stockées localement. Vos préférences d'apparence, de langue, d'autorisations et d'ordre des pages sont conservées dans le stockage local de l'application sous la clé « plume.settings.v1 ». La configuration de la page Porter est conservée sous la clé « plume.porter.v1 ». La préférence de barre de titre est enregistrée dans {{configFile}}. Les sauvegardes créées avant une modification sont conservées dans {{backupsDir}}.",
+        "3. Données lues sur votre machine. Pour les pages Ressources, Processus, Configurations et Nettoyage, Plume parcourt votre dossier personnel afin de lister les fichiers et les processus. Les dossiers cachés et les répertoires de dépendances (node_modules, target, dist, vendor, etc.) sont ignorés. Ces informations ne quittent jamais votre machine.",
+        "4. Corbeille et suppressions. Plume n'efface pas définitivement vos fichiers : ils sont déplacés vers la corbeille. Lors d'un nettoyage, seuls les fichiers temporaires situés sous ~/.cache peuvent être supprimés directement, après confirmation. Vous pouvez toujours restaurer un élément depuis la corbeille.",
+        "5. Connexion réseau et mises à jour. Plume utilise Internet uniquement pour vérifier et télécharger les mises à jour depuis le dépôt GitHub du projet. GitHub peut alors recevoir votre adresse IP, la version de Plume et des informations techniques standards liées à la requête. Aucune publicité, aucun traceur et aucun service d'analyse ne sont intégrés à Plume.",
+        "6. Autorisations système. L'installation de mises à jour, la désinstallation d'applications ou la modification de fichiers système peuvent déclencher une fenêtre d'autorisation (pkexec/polkit sous Linux, UAC sous Windows). Plume ne demande jamais ces privilèges sans une action explicite de votre part et ne conserve aucun identifiant ni mot de passe.",
+        "7. Liens externes. Les liens vers GitHub, les sites des projets cités dans les crédits et les documents légaux s'ouvrent dans votre navigateur par défaut. Leurs propres politiques de confidentialité s'appliquent alors ; Plume n'a aucun contrôle sur ces sites.",
+        "8. Conservation et suppression. Les données locales restent sur votre machine aussi longtemps que vous les conservez. La désinstallation de Plume ne supprime pas automatiquement les fichiers de préférences ni les sauvegardes ; vous pouvez les retirer manuellement aux chemins indiqués dans la section 2.",
+        "9. Modifications. Cette politique peut être mise à jour si le fonctionnement de Plume ou le cadre légal évolue. La date de dernière mise à jour figure en tête de la présente section.",
+        "10. Contact. Pour toute question relative à cette politique de confidentialité, ouvrez un ticket sur le dépôt du projet ou utilisez le moyen de contact indiqué dans la section « Code source et support »."
+      ]
+    },
+    "openError": "Impossible d'ouvrir le lien dans le navigateur."
+  },
+  "en": {
+    "subtitle": "Version, source code, privacy and legal notices for Plume.",
+    "version": "Version {{version}}",
+    "developedBy": "Developed by {{publisher}}",
+    "publishedBy": "Published by the {{organization}} organization",
+    "versionUnknown": "unknown version",
+    "source": {
+      "title": "Source code and support",
+      "hint": "Plume is an open project: you can browse the code, report an issue or contact the team.",
+      "repository": "Project repository on GitHub",
+      "issues": "Report an issue",
+      "email": "Contact the team",
+      "missing": "To be filled in"
+    },
+    "warning": {
+      "title": "Important warning",
+      "text": "Plume can modify or delete system files (configuration, startup, scheduling, cleanup). Back up your data before making sensitive changes. The author isn't responsible for data loss or malfunctions."
+    },
+    "privacy": {
+      "title": "Privacy and network access",
+      "text": "Plume works locally and doesn't collect, store or transmit any personal data or telemetry. A network connection is only used to check for and download updates from GitHub, which may receive the IP address and the application version, according to its own privacy policy. Plume settings and data stay on your machine.",
+      "localData": "Your settings and the Porter page configuration are kept in the application's local storage (keys \"plume.settings.v1\" and \"plume.porter.v1\").",
+      "localFiles": "Title bar preference: {{configFile}}. Configuration backups: {{backupsDir}}.",
+      "elevation": "A system authorization prompt (pkexec/polkit on Linux, UAC on Windows) may appear to edit a system file, install an update or uninstall an application. Plume never requests these rights without an explicit action from you."
+    },
+    "license": {
+      "title": "License",
+      "summary": "Plume is released under the MIT license: you may use, modify and redistribute it, including for commercial purposes, provided you keep the copyright notice and the license text. No warranty is provided.",
+      "copyright": "© 2026 {{publisher}}",
+      "ownership": "The Plume name, logo and mascot remain the author's property and aren't covered by the MIT license.",
+      "fullTitle": "Full MIT license text"
+    },
+    "trademarks": {
+      "title": "Trademarks",
+      "text": "Linux, Ubuntu, Windows, macOS and all other names mentioned belong to their respective owners. Plume isn't affiliated with any of them."
+    },
+    "credits": {
+      "title": "Credits",
+      "text": "Plume is built on the following projects and components:",
+      "inspiration": "The Porter page is inspired by the project",
+      "inspirationLink": "Porter (porter.t21.dev)",
+      "items": [
+        { "label": "Tauri 2", "url": "https://tauri.app/" },
+        { "label": "React 18 and TypeScript", "url": "https://react.dev/" },
+        { "label": "Vite", "url": "https://vite.dev/" },
+        { "label": "Lucide (icons)", "url": "https://lucide.dev/" },
+        { "label": "Sketchy Icons (icons)", "url": "https://www.npmjs.com/package/@sketchyicons/react" },
+        { "label": "CodeMirror 6 (editor)", "url": "https://codemirror.net/" },
+        { "label": "ECharts (charts)", "url": "https://echarts.apache.org/" },
+        { "label": "i18next (translations)", "url": "https://www.i18next.com/" },
+        { "label": "Rust: sysinfo, walkdir, dirs, trash and serde", "url": "https://crates.io/" },
+        { "label": "System fonts (system-ui, serif, monospace): no font is downloaded", "url": "" }
+      ]
+    },
+    "thirdParty": {
+      "title": "Third-party components",
+      "hint": "The licenses of production npm packages and Rust crates ship with the app, even offline.",
+      "button": "View third-party licenses",
+      "dialogTitle": "Third-party licenses",
+      "dialogHint": "Read-only · generated from Plume's dependencies.",
+      "searchPlaceholder": "Search for a package, crate or license…",
+      "loading": "Reading licenses…",
+      "error": "Couldn't read the third-party licenses.",
+      "noResult": "No component matches this search.",
+      "results": "{{count}} item(s) shown out of {{total}}",
+      "close": "Close"
+    },
+    "legal": {
+      "title": "Legal documents",
+      "updated": "Last updated: {{year}}",
+      "termsTitle": "Terms of use",
+      "privacyTitle": "Privacy policy",
+      "terms": [
+        "1. Scope. These terms of use govern your use of Plume, a desktop application distributed free of charge under the MIT license. By installing or using Plume, you accept these terms.",
+        "2. License and granted rights. Plume is open-source software released under the MIT license. You may use, copy, modify, redistribute and include it in commercial projects, provided you keep the copyright notice and the license text. The full MIT license text appears in the “License” section above.",
+        "3. Intended use. Plume is provided to help you administer your computer: resource monitoring, cleanup, configuration, startup, applications, updates and backups. Some operations change system files or run privileged commands. They are only performed after an explicit action from you and, on Linux, after authorization through pkexec/polkit.",
+        "4. Backups and trash. Before any sensitive change, Plume creates a local backup. Files deleted from the application are moved to the trash and aren't permanently erased. Only temporary files under ~/.cache and the trash itself can be emptied, after explicit confirmation. You remain responsible for checking backups and trashed items.",
+        "5. Updates and network. Checking for and downloading updates uses an Internet connection and GitHub's release service. No other network communication is made by Plume. GitHub may receive your IP address and the application version, according to its own privacy policy.",
+        "6. No warranty. Plume is provided “as is”, without warranty of any kind, express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose or compatibility with your environment. You use Plume at your own risk.",
+        "7. Limitation of liability. To the maximum extent permitted by law, the author and contributors can't be held liable for any direct or indirect damage, data loss, service interruption or malfunction arising from the use of Plume or the inability to use it.",
+        "8. Intellectual property. The Plume name, logo and mascot remain the author's property and aren't covered by the MIT license. Third-party names and trademarks mentioned in the app belong to their respective owners.",
+        "9. Changes to these terms. These terms may be updated to reflect changes to Plume or legal requirements. The last update date appears at the top of this section.",
+        "10. Contact. For any question about these terms, open an issue on the project repository or contact the publisher using the details in the “Source code and support” section."
+      ],
+      "privacy": [
+        "1. Scope. Plume runs entirely on your computer. It doesn't collect, store on any server or transmit any personal data or telemetry. This policy describes the only data Plume reads or writes locally and the single network exchange related to updates.",
+        "2. Locally stored data. Your appearance, language, permissions and page order preferences are kept in the application's local storage under the key “plume.settings.v1”. Porter page configuration is kept under “plume.porter.v1”. The title bar preference is stored in {{configFile}}. Backups created before a change are kept in {{backupsDir}}.",
+        "3. Data read from your machine. For the Resources, Processes, Configurations and Clean pages, Plume walks your home folder to list files and processes. Hidden folders and dependency directories (node_modules, target, dist, vendor, etc.) are skipped. This information never leaves your machine.",
+        "4. Trash and deletions. Plume doesn't permanently erase your files: they are moved to the trash. During cleanup, only temporary files under ~/.cache can be deleted directly, after confirmation. You can always restore an item from the trash.",
+        "5. Network and updates. Plume uses the Internet only to check for and download updates from the project's GitHub repository. GitHub may then receive your IP address, the Plume version and standard technical request information. No ads, trackers or analytics services are built into Plume.",
+        "6. System permissions. Installing updates, uninstalling applications or editing system files may open an authorization prompt (pkexec/polkit on Linux, UAC on Windows). Plume never requests these privileges without an explicit action from you and doesn't store any username or password.",
+        "7. External links. Links to GitHub, the projects credited above and legal documents open in your default browser. Their own privacy policies then apply; Plume has no control over those websites.",
+        "8. Retention and deletion. Local data stays on your machine as long as you keep it. Uninstalling Plume doesn't automatically remove the preferences file or backups; you can delete them manually at the paths listed in section 2.",
+        "9. Changes. This policy may be updated if Plume's behavior or the legal framework changes. The last update date appears at the top of this section.",
+        "10. Contact. For any question about this privacy policy, open an issue on the project repository or use the contact details in the “Source code and support” section."
+      ]
+    },
+    "openError": "Couldn't open the link in your browser."
+  }
+}

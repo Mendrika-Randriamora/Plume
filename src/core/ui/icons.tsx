@@ -14,6 +14,7 @@ import {
   Copy as LucideCopy,
   Diff as LucideDiff,
   Download as LucideDownload,
+  ExternalLink as LucideExternalLink,
   FileCode as LucideFileCode,
   FileText as LucideFileText,
   Folder as LucideFolder,
@@ -26,6 +27,7 @@ import {
   Info as LucideInfo,
   Loader2 as LucideLoader2,
   Lock as LucideLock,
+  Mail as LucideMail,
   MemoryStick as LucideMemoryStick,
   Minus as LucideMinus,
   Monitor as LucideMonitor,
@@ -65,6 +67,7 @@ import {
   Copy as SketchyCopy,
   Diff as SketchyDiff,
   Download as SketchyDownload,
+  ExternalLink as SketchyExternalLink,
   FileCode as SketchyFileCode,
   FileText as SketchyFileText,
   Folder as SketchyFolder,
@@ -77,6 +80,7 @@ import {
   Info as SketchyInfo,
   Loader2 as SketchyLoader2,
   Lock as SketchyLock,
+  Mail as SketchyMail,
   MemoryStick as SketchyMemoryStick,
   Minus as SketchyMinus,
   Monitor as SketchyMonitor,
@@ -231,6 +235,12 @@ export function Lock(props: AppIconProps) {
   return <Icon {...props} />;
 }
 
+export function Mail(props: AppIconProps) {
+  const { settings } = useSettings();
+  const Icon = settings.iconLibrary === "sketchy" ? SketchyMail : LucideMail;
+  return <Icon {...props} />;
+}
+
 export function MemoryStick(props: AppIconProps) {
   const { settings } = useSettings();
   const Icon = settings.iconLibrary === "sketchy" ? SketchyMemoryStick : LucideMemoryStick;
@@ -366,6 +376,12 @@ export function CircleAlert(props: AppIconProps) {
 export function Diff(props: AppIconProps) {
   const { settings } = useSettings();
   const Icon = settings.iconLibrary === "sketchy" ? SketchyDiff : LucideDiff;
+  return <Icon {...props} />;
+}
+
+export function ExternalLink(props: AppIconProps) {
+  const { settings } = useSettings();
+  const Icon = settings.iconLibrary === "sketchy" ? SketchyExternalLink : LucideExternalLink;
   return <Icon {...props} />;
 }
 
