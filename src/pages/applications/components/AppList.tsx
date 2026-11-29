@@ -20,7 +20,9 @@ export function AppList({ applications, onUninstall, onDetails, onLaunch, isUnin
       ? t("applications.source.manual")
       : source === "windows"
         ? t("applications.source.windows")
-        : source;
+        : source === "store"
+          ? t("applications.source.store")
+          : source;
 
   return (
     <ul className="list">
@@ -51,7 +53,7 @@ export function AppList({ applications, onUninstall, onDetails, onLaunch, isUnin
               <ConfirmButton
                 label={t("applications.uninstall")}
                 onConfirm={() => onUninstall(app.id)}
-                disabled={!allowed || isUninstalling !== undefined}
+                disabled={!allowed || isUninstalling !== undefined || app.uninstall_available === false}
                 busy={isUninstalling === app.id}
                 icon={Trash2}
                 iconOnly

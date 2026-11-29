@@ -9,7 +9,7 @@ use crate::shared::blocking;
 #[cfg(target_os = "windows")]
 use crate::shared::blocking;
 #[cfg(target_os = "windows")]
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 #[cfg(target_os = "linux")]
 use std::collections::{HashMap, HashSet};
 #[cfg(target_os = "linux")]
@@ -18,6 +18,8 @@ use std::env;
 use std::fs;
 #[cfg(target_os = "windows")]
 use std::os::windows::process::CommandExt;
+#[cfg(target_os = "windows")]
+use std::path::Path;
 #[cfg(target_os = "linux")]
 use std::path::Path;
 #[cfg(target_os = "linux")]
@@ -26,6 +28,13 @@ use std::process::Command;
 use std::process::Command;
 #[cfg(target_os = "linux")]
 use std::time::Duration;
+#[cfg(target_os = "windows")]
+use winreg::enums::{
+    HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_DWORD,
+    REG_EXPAND_SZ, REG_MULTI_SZ, REG_SZ,
+};
+#[cfg(target_os = "windows")]
+use winreg::{RegKey, RegValue, HKEY};
 
 /// Empêche l'ouverture d'une fenêtre console pour les outils CLI lancés en arrière-plan.
 #[cfg(target_os = "windows")]
@@ -631,150 +640,106 @@ fn launch_entry(entry: &CachedApplication) -> Result<(), String> {
 
 // ---------- Applications Windows ----------
 
-/// Inventorie les entrées de désinstallation Windows.
-/// Format de chaque ligne : id registre, nom, version, taille en Kio,
-/// commande de désinstallation, emplacement, éditeur, icône, commentaires,
-/// date d'installation et architecture.
+/// Clé de désinstallation, commune aux deux ruches et aux deux vues du registre.
 #[cfg(target_os = "windows")]
-const WINDOWS_INSTALLED_APPS_SCRIPT: &str = r#"
-[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+const UNINSTALL_KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall";
 
-function ConvertTo-SafeField([object]$Value) {
-    if ($null -eq $Value) { return '' }
-    return ([string]$Value -replace "[`t`r`n]", ' ').Trim()
+/// Une entrée de la clé Uninstall, avant filtrage et dédoublonnage.
+#[cfg(target_os = "windows")]
+#[derive(Debug, Clone)]
+struct WindowsRegistryEntry {
+    id: String,
+    name: String,
+    version: Option<String>,
+    size: Option<u64>,
+    uninstall: Option<String>,
+    install_location: Option<String>,
+    publisher: Option<String>,
+    display_icon: Option<String>,
+    comments: Option<String>,
+    install_date: Option<String>,
+    architecture: String,
 }
 
-$roots = @(
-    [pscustomobject]@{ Path = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'; Scope = 'Machine'; Architecture = '64-bit' },
-    [pscustomobject]@{ Path = 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'; Scope = 'Machine'; Architecture = '32-bit' },
-    [pscustomobject]@{ Path = 'HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall'; Scope = 'User'; Architecture = '64-bit' },
-    [pscustomobject]@{ Path = 'HKCU:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall'; Scope = 'User'; Architecture = '32-bit' }
-)
-
-foreach ($root in $roots) {
-    Get-ItemProperty -Path ($root.Path + '\*') -ErrorAction SilentlyContinue | ForEach-Object {
-        $name = ConvertTo-SafeField $_.DisplayName
-        if ([string]::IsNullOrWhiteSpace($name)) { return }
-
-        $uninstall = [string]$_.UninstallString
-        if ([string]::IsNullOrWhiteSpace($uninstall)) {
-            $uninstall = [string]$_.QuietUninstallString
-        }
-
-        # Certaines entrées MSI publient /I (maintenance) au lieu de /X (suppression).
-        if ($_.WindowsInstaller -eq 1 -and -not [string]::IsNullOrWhiteSpace($uninstall)) {
-            $uninstall = [regex]::Replace($uninstall, '(?i)/I(?=\s*\{)', '/X')
-        }
-
-        $sizeKb = ''
-        if ($null -ne $_.EstimatedSize) {
-            try { $sizeKb = [uint64]$_.EstimatedSize } catch { $sizeKb = '' }
-        }
-
-        $registryId = '{0}|{1}|{2}' -f $root.Scope, $root.Architecture, [string]$_.PSChildName
-        $fields = @(
-            (ConvertTo-SafeField $registryId),
-            $name,
-            (ConvertTo-SafeField $_.DisplayVersion),
-            (ConvertTo-SafeField $sizeKb),
-            (ConvertTo-SafeField $uninstall),
-            (ConvertTo-SafeField $_.InstallLocation),
-            (ConvertTo-SafeField $_.Publisher),
-            (ConvertTo-SafeField $_.DisplayIcon),
-            (ConvertTo-SafeField $_.Comments),
-            (ConvertTo-SafeField $_.InstallDate),
-            (ConvertTo-SafeField $root.Architecture)
-        )
-        [Console]::Out.WriteLine(($fields -join "`t"))
-    }
-}
-"#;
-
-/// Lit le registre sans afficher la fenêtre console de PowerShell.
+/// Lit les quatre vues du registre et construit l'inventaire Windows.
+///
+/// `winreg` remplace PowerShell : pas de fenêtre console, pas d'encodage OEM, pas
+/// de dépendance à l'ExecutionPolicy. Chaque valeur est décodée selon son type
+/// réel (`REG_SZ`, `REG_EXPAND_SZ`, `REG_DWORD`…) au lieu d'être convertie à
+/// l'aveugle.
 #[cfg(target_os = "windows")]
 fn windows_scan_inventory() -> Result<Vec<CachedApplication>, String> {
-    let out = Command::new("powershell.exe")
-        .args([
-            "-NoLogo",
-            "-NoProfile",
-            "-NonInteractive",
-            "-WindowStyle",
-            "Hidden",
-            "-Command",
-            WINDOWS_INSTALLED_APPS_SCRIPT,
-        ])
-        .creation_flags(CREATE_NO_WINDOW)
-        .output()
-        .map_err(|e| {
-            eprintln!("Impossible de lancer powershell.exe : {e}");
-            "command_failed".to_string()
-        })?;
+    let mut skipped: HashMap<&'static str, usize> = HashMap::new();
+    let mut raw: Vec<WindowsRegistryEntry> = Vec::new();
 
-    if !out.status.success() {
-        eprintln!(
-            "Échec de l'inventaire Windows : {}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-        return Err("command_failed".to_string());
+    // HKLM = installé pour la machine, HKCU = installé pour l'utilisateur seul.
+    // Chaque ruche est lue dans la vue 64 bits puis dans la vue 32 bits.
+    for (root, scope) in [(HKEY_LOCAL_MACHINE, "Machine"), (HKEY_CURRENT_USER, "User")] {
+        for (view, architecture) in [(KEY_WOW64_64KEY, "64-bit"), (KEY_WOW64_32KEY, "32-bit")] {
+            match read_uninstall_hive(root, view, scope, architecture, &mut skipped) {
+                Ok(mut entries) => raw.append(&mut entries),
+                Err(error) => {
+                    eprintln!("Applications Windows : {scope} {architecture} illisible ({error})");
+                }
+            }
+        }
     }
 
-    let stdout = String::from_utf8_lossy(&out.stdout).into_owned();
-    let mut entries: Vec<CachedApplication> = Vec::new();
+    for (reason, count) in &skipped {
+        eprintln!("Applications Windows : {count} entrée(s) ignorée(s) — {reason}");
+    }
+
     let mut seen: HashSet<String> = HashSet::new();
+    let mut duplicates = 0usize;
+    let mut entries: Vec<CachedApplication> = Vec::new();
 
-    for line in stdout.lines() {
-        let fields: Vec<&str> = line.split('\t').collect();
-        if fields.len() < 11 {
+    for entry in raw {
+        // Un même programme est souvent publié dans la vue 64 bits et dans la vue
+        // 32 bits (parfois pour la machine et pour l'utilisateur) : nom + version
+        // suffisent à reconnaître un doublon.
+        let key = format!(
+            "{}\u{1}{}",
+            entry.name.to_lowercase(),
+            entry.version.as_deref().unwrap_or_default().to_lowercase()
+        );
+        if !seen.insert(key) {
+            duplicates += 1;
             continue;
         }
 
-        let id = fields[0].trim();
-        let name = fields[1].trim();
-        if id.is_empty() || name.is_empty() || !seen.insert(id.to_ascii_lowercase()) {
-            continue;
-        }
-
-        let version = fields[2].trim();
-        let size_kb = fields[3].trim();
-        let uninstall = fields[4].trim();
-        let install_location = fields[5].trim();
-        let publisher = fields[6].trim();
-        let display_icon = fields[7].trim();
-        let comments = fields[8].trim();
-        let install_date = fields[9].trim();
-        let architecture = fields[10].trim();
-
-        let optional = |value: &str| (!value.is_empty()).then(|| value.to_string());
-        let size = size_kb
-            .parse::<u64>()
-            .ok()
-            .map(|kib| kib.saturating_mul(1024));
-
+        let id = entry.id;
         entries.push(CachedApplication {
             app: Application {
-                id: id.to_string(),
-                name: name.to_string(),
-                // Ne jamais exposer UninstallString comme identifiant de paquet.
-                package_name: id.to_string(),
-                version: optional(version),
-                size,
+                id: id.clone(),
+                name: entry.name,
+                package_name: id,
+                version: entry.version,
+                size: entry.size,
                 source: "windows".to_string(),
-                uninstall_available: Some(!uninstall.is_empty()),
+                uninstall_available: Some(entry.uninstall.is_some()),
             },
             // UninstallString n'est pas le chemin de lancement de l'application.
             path: PathBuf::new(),
             categories: Vec::new(),
-            uninstall: optional(uninstall),
+            uninstall: entry.uninstall,
             windows_details: WindowsApplicationMetadata {
-                publisher: optional(publisher),
-                install_location: optional(install_location),
-                display_icon: optional(display_icon),
-                comments: optional(comments),
-                install_date: optional(install_date),
-                architecture: optional(architecture),
+                publisher: entry.publisher,
+                install_location: entry.install_location,
+                display_icon: entry.display_icon,
+                comments: entry.comments,
+                install_date: entry.install_date,
+                architecture: Some(entry.architecture),
             },
         });
     }
+
+    eprintln!(
+        "Applications Windows : {} application(s) retenue(s), {duplicates} doublon(s) ignoré(s)",
+        entries.len()
+    );
+
+    // Les paquets MSIX/Store n'apparaissent pas dans la clé Uninstall.
+    entries.extend(windows_store_inventory());
 
     entries.sort_by(|a, b| {
         a.app
@@ -785,6 +750,377 @@ fn windows_scan_inventory() -> Result<Vec<CachedApplication>, String> {
     });
 
     Ok(entries)
+}
+
+/// Énumère les sous-clés d'une vue du registre et garde les applications visibles.
+#[cfg(target_os = "windows")]
+fn read_uninstall_hive(
+    root: HKEY,
+    view: u32,
+    scope: &str,
+    architecture: &str,
+    skipped: &mut HashMap<&'static str, usize>,
+) -> std::io::Result<Vec<WindowsRegistryEntry>> {
+    let key = match RegKey::predef(root).open_subkey_with_flags(UNINSTALL_KEY, KEY_READ | view) {
+        Ok(key) => key,
+        // HKCU\SOFTWARE\WOW6432Node n'existe pas sur beaucoup de machines :
+        // une ruche absente n'est pas une erreur.
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => return Err(error),
+    };
+
+    let mut entries = Vec::new();
+    let mut scanned = 0usize;
+    for item in key.enum_keys() {
+        let subkey_name = match item {
+            Ok(name) => name,
+            Err(error) => {
+                eprintln!(
+                    "Applications Windows : sous-clé illisible dans {scope} {architecture} ({error})"
+                );
+                continue;
+            }
+        };
+        scanned += 1;
+
+        // La vue WOW64 est héritée du handle parent : KEY_READ suffit ici.
+        let subkey = match key.open_subkey_with_flags(&subkey_name, KEY_READ) {
+            Ok(subkey) => subkey,
+            Err(error) => {
+                eprintln!(
+                    "Applications Windows : {scope} {architecture}\\{subkey_name} illisible ({error})"
+                );
+                continue;
+            }
+        };
+
+        match read_uninstall_entry(&subkey, &subkey_name, scope, architecture) {
+            Ok(entry) => entries.push(entry),
+            Err(reason) => *skipped.entry(reason).or_default() += 1,
+        }
+    }
+
+    eprintln!(
+        "Applications Windows : {scope} {architecture} → {scanned} sous-clé(s) lue(s), {} retenue(s)",
+        entries.len()
+    );
+
+    Ok(entries)
+}
+
+/// Lit une entrée et applique un filtre volontairement conservateur : seuls les
+/// composants système et les mises à jour Windows sont écartés.
+#[cfg(target_os = "windows")]
+fn read_uninstall_entry(
+    subkey: &RegKey,
+    subkey_name: &str,
+    scope: &str,
+    architecture: &str,
+) -> Result<WindowsRegistryEntry, &'static str> {
+    let name = read_text(subkey, "DisplayName").unwrap_or_default();
+    if name.is_empty() {
+        return Err("sans DisplayName");
+    }
+
+    if read_u32(subkey, "SystemComponent") == Some(1) {
+        return Err("composant système (SystemComponent)");
+    }
+
+    if read_text(subkey, "ParentKeyName").is_some_and(|value| !value.is_empty()) {
+        return Err("correctif rattaché à un parent (ParentKeyName)");
+    }
+
+    if let Some(release) = read_text(subkey, "ReleaseType") {
+        if is_update_release_type(&release) {
+            return Err("mise à jour Windows (ReleaseType)");
+        }
+    }
+
+    if looks_like_kb_update(&name) {
+        return Err("mise à jour Windows (KB)");
+    }
+
+    let mut uninstall =
+        read_text(subkey, "UninstallString").or_else(|| read_text(subkey, "QuietUninstallString"));
+    if read_u32(subkey, "WindowsInstaller") == Some(1) {
+        // Certaines entrées MSI publient /I (maintenance) au lieu de /X (suppression).
+        uninstall = uninstall.map(normalize_msi_uninstall);
+    }
+
+    let display_icon = read_text(subkey, "DisplayIcon");
+    // InstallLocation est souvent vide : on retombe sur le dossier de l'exécutable.
+    let install_location = read_text(subkey, "InstallLocation").or_else(|| {
+        launch_command_from_display_icon(display_icon.as_deref()).and_then(|exe| {
+            Path::new(&exe)
+                .parent()
+                .map(|dir| dir.display().to_string())
+        })
+    });
+
+    Ok(WindowsRegistryEntry {
+        id: format!("{scope}|{architecture}|{subkey_name}"),
+        name,
+        version: read_text(subkey, "DisplayVersion"),
+        // EstimatedSize est exprimé en Kio.
+        size: read_u32(subkey, "EstimatedSize").map(|kib| u64::from(kib) * 1024),
+        uninstall,
+        install_location,
+        publisher: read_text(subkey, "Publisher"),
+        display_icon,
+        comments: read_text(subkey, "Comments"),
+        install_date: read_text(subkey, "InstallDate").map(|value| format_install_date(&value)),
+        architecture: architecture.to_string(),
+    })
+}
+
+/// Décode une valeur du registre selon son type réel, sans supposer `REG_SZ`.
+#[cfg(target_os = "windows")]
+fn decode_reg_value(value: &RegValue) -> Option<String> {
+    match value.vtype {
+        REG_SZ | REG_EXPAND_SZ | REG_MULTI_SZ => {
+            let mut units: Vec<u16> = Vec::with_capacity(value.bytes.len() / 2);
+            let mut index = 0;
+            while index + 1 < value.bytes.len() {
+                units.push(u16::from_le_bytes([
+                    value.bytes[index],
+                    value.bytes[index + 1],
+                ]));
+                index += 2;
+            }
+            while units.last() == Some(&0) {
+                units.pop();
+            }
+            // REG_MULTI_SZ sépare ses chaînes par des octets nuls.
+            let text = String::from_utf16_lossy(&units)
+                .split('\0')
+                .filter(|part| !part.is_empty())
+                .collect::<Vec<_>>()
+                .join("; ");
+            let text = text.trim();
+            (!text.is_empty()).then(|| text.to_string())
+        }
+        REG_DWORD if value.bytes.len() >= 4 => Some(
+            u32::from_le_bytes([
+                value.bytes[0],
+                value.bytes[1],
+                value.bytes[2],
+                value.bytes[3],
+            ])
+            .to_string(),
+        ),
+        _ => None,
+    }
+}
+
+/// Lit une valeur texte ; une valeur absente n'est pas une erreur.
+#[cfg(target_os = "windows")]
+fn read_text(key: &RegKey, name: &str) -> Option<String> {
+    match key.get_raw_value(name) {
+        Ok(value) => decode_reg_value(&value),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => {
+            eprintln!("Applications Windows : valeur {name} illisible ({error})");
+            None
+        }
+    }
+}
+
+/// Lit un nombre (`REG_DWORD`, ou une chaîne numérique écrite par un installateur).
+#[cfg(target_os = "windows")]
+fn read_u32(key: &RegKey, name: &str) -> Option<u32> {
+    match key.get_raw_value(name) {
+        Ok(value) if value.vtype == REG_DWORD && value.bytes.len() >= 4 => {
+            Some(u32::from_le_bytes([
+                value.bytes[0],
+                value.bytes[1],
+                value.bytes[2],
+                value.bytes[3],
+            ]))
+        }
+        Ok(value) if matches!(value.vtype, REG_SZ | REG_EXPAND_SZ) => {
+            decode_reg_value(&value)?.trim().parse().ok()
+        }
+        Ok(_) => None,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => None,
+        Err(error) => {
+            eprintln!("Applications Windows : valeur {name} illisible ({error})");
+            None
+        }
+    }
+}
+
+/// `ReleaseType` des correctifs publiés dans la clé Uninstall.
+#[cfg(any(target_os = "windows", test))]
+fn is_update_release_type(value: &str) -> bool {
+    matches!(
+        value.trim().to_ascii_lowercase().as_str(),
+        "update" | "update rollup" | "security update" | "hotfix" | "servicepack" | "service pack"
+    )
+}
+
+/// Une entrée dont le nom est exactement `KB` suivi de chiffres est un correctif.
+#[cfg(any(target_os = "windows", test))]
+fn looks_like_kb_update(name: &str) -> bool {
+    let mut chars = name.trim().chars();
+    let prefix = (chars.next(), chars.next());
+    let rest = chars.as_str();
+
+    matches!(prefix, (Some(k), Some(b)) if k.eq_ignore_ascii_case(&'K') && b.eq_ignore_ascii_case(&'B'))
+        && !rest.is_empty()
+        && rest.chars().all(|ch| ch.is_ascii_digit())
+}
+
+/// Remplace l'option MSI `/I` (maintenance) par `/X` (désinstallation).
+#[cfg(any(target_os = "windows", test))]
+fn normalize_msi_uninstall(command: String) -> String {
+    let chars: Vec<char> = command.chars().collect();
+    let mut result = String::with_capacity(command.len());
+    let mut index = 0;
+
+    while index < chars.len() {
+        let current = chars[index];
+        let is_switch = matches!(current, '/' | '-');
+        if is_switch && index + 1 < chars.len() && chars[index + 1].eq_ignore_ascii_case(&'i') {
+            let mut next = index + 2;
+            while next < chars.len() && chars[next].is_whitespace() {
+                next += 1;
+            }
+            if next < chars.len() && chars[next] == '{' {
+                result.push(current);
+                result.push('X');
+                index += 2;
+                continue;
+            }
+        }
+        result.push(current);
+        index += 1;
+    }
+
+    result
+}
+
+/// `InstallDate` est stocké au format `AAAAMMJJ` ; l'interface attend une date lisible.
+#[cfg(any(target_os = "windows", test))]
+fn format_install_date(raw: &str) -> String {
+    let raw = raw.trim();
+    if raw.len() == 8 && raw.chars().all(|ch| ch.is_ascii_digit()) {
+        let (year, rest) = raw.split_at(4);
+        let (month, day) = rest.split_at(2);
+        return format!("{day}/{month}/{year}");
+    }
+    raw.to_string()
+}
+
+/// Script minimal pour les paquets MSIX/Store, absents de la clé Uninstall.
+/// La sortie est un flux TSV (jamais du JSON) : pas de cas « objet seul au lieu
+/// d'un tableau » à gérer.
+#[cfg(target_os = "windows")]
+const WINDOWS_STORE_APPS_SCRIPT: &str = r#"
+[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding $false
+
+function ConvertTo-SafeField([object]$Value) {
+    if ($null -eq $Value) { return '' }
+    return ([string]$Value -replace "[`t`r`n]", ' ').Trim()
+}
+
+Get-AppxPackage -PackageTypeFilter Main -ErrorAction SilentlyContinue |
+    Where-Object { -not $_.IsFramework -and $_.SignatureKind -ne 'System' } |
+    ForEach-Object {
+        $name = ConvertTo-SafeField $_.DisplayName
+        if ([string]::IsNullOrWhiteSpace($name) -or $name -like 'ms-resource:*') {
+            $name = ConvertTo-SafeField $_.Name
+        }
+        if ([string]::IsNullOrWhiteSpace($name)) { return }
+
+        $fields = @(
+            (ConvertTo-SafeField $_.PackageFullName),
+            $name,
+            (ConvertTo-SafeField $_.Version),
+            (ConvertTo-SafeField $_.PublisherDisplayName),
+            (ConvertTo-SafeField $_.InstallLocation)
+        )
+        [Console]::Out.WriteLine(($fields -join "`t"))
+    }
+"#;
+
+/// Liste les paquets Microsoft Store de l'utilisateur courant. Un échec de
+/// PowerShell ne doit jamais faire échouer l'inventaire du registre.
+#[cfg(target_os = "windows")]
+fn windows_store_inventory() -> Vec<CachedApplication> {
+    let output = match Command::new("powershell.exe")
+        .args([
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-WindowStyle",
+            "Hidden",
+            "-Command",
+            WINDOWS_STORE_APPS_SCRIPT,
+        ])
+        .creation_flags(CREATE_NO_WINDOW)
+        .output()
+    {
+        Ok(output) => output,
+        Err(error) => {
+            eprintln!("Applications Windows : Get-AppxPackage indisponible ({error})");
+            return Vec::new();
+        }
+    };
+
+    if !output.status.success() {
+        eprintln!(
+            "Applications Windows : Get-AppxPackage a échoué ({})",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+        return Vec::new();
+    }
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    let mut entries = Vec::new();
+
+    for line in stdout.lines() {
+        let fields: Vec<&str> = line.split('\t').collect();
+        if fields.len() < 5 {
+            continue;
+        }
+
+        let full_name = fields[0].trim();
+        let name = fields[1].trim();
+        if full_name.is_empty() || name.is_empty() {
+            continue;
+        }
+
+        let optional = |value: &str| (!value.is_empty()).then(|| value.to_string());
+        entries.push(CachedApplication {
+            app: Application {
+                id: format!("store|{full_name}"),
+                name: name.to_string(),
+                package_name: full_name.to_string(),
+                version: optional(fields[2].trim()),
+                size: None,
+                source: "store".to_string(),
+                // Remove-AppxPackage n'est pas branché sur ce chemin pour l'instant.
+                uninstall_available: Some(false),
+            },
+            path: PathBuf::new(),
+            categories: Vec::new(),
+            uninstall: None,
+            windows_details: WindowsApplicationMetadata {
+                publisher: optional(fields[3].trim()),
+                install_location: optional(fields[4].trim()),
+                display_icon: None,
+                comments: None,
+                install_date: None,
+                architecture: None,
+            },
+        });
+    }
+
+    eprintln!(
+        "Applications Windows : {} paquet(s) Microsoft Store",
+        entries.len()
+    );
+    entries
 }
 
 /// Le registre de désinstallation ne fournit pas un chemin de lancement fiable.
@@ -852,21 +1188,32 @@ fn details_for_windows(entry: &CachedApplication) -> Result<ApplicationDetails, 
 /// DisplayIcon pointe souvent vers l'exécutable de l'application, parfois suivi
 /// d'un index d'icône (`,0`). On ne l'expose que pour un vrai `.exe` : le
 /// sélecteur d'application de la page Démarrage a besoin d'une commande.
-#[cfg(target_os = "windows")]
+#[cfg(any(target_os = "windows", test))]
 fn launch_command_from_display_icon(icon: Option<&str>) -> Option<String> {
     let icon = icon?.trim();
-    let path = icon
-        .rsplit_once(',')
-        .map(|(path, _)| path)
-        .unwrap_or(icon)
-        .trim()
-        .trim_matches('"');
-
-    if path.to_ascii_lowercase().ends_with(".exe") {
-        Some(path.to_string())
-    } else {
-        None
+    if icon.is_empty() {
+        return None;
     }
+
+    // DisplayIcon vaut « C:\...\app.exe », « C:\...\app.exe,0 » ou
+    // « "C:\...\app.exe",0 ». Un chemin peut lui-même contenir une virgule :
+    // on ne retire la fin que si elle ressemble vraiment à un index d'icône.
+    let path = match icon.strip_prefix('"') {
+        Some(rest) => rest.split('"').next().unwrap_or_default(),
+        None => icon
+            .rsplit_once(',')
+            .filter(|(_, index)| {
+                let index = index.trim();
+                !index.is_empty() && index.chars().all(|ch| ch.is_ascii_digit())
+            })
+            .map(|(path, _)| path)
+            .unwrap_or(icon),
+    }
+    .trim();
+
+    path.to_ascii_lowercase()
+        .ends_with(".exe")
+        .then(|| path.to_string())
 }
 
 // ---------- Découverte des fichiers .desktop ----------
@@ -1958,5 +2305,69 @@ mod tests {
         assert!(!changes_are_finished(in_progress));
 
         assert!(!changes_are_finished(""));
+    }
+
+    #[test]
+    fn formate_la_date_du_registre_windows() {
+        assert_eq!(format_install_date("20240131"), "31/01/2024");
+        assert_eq!(format_install_date(" 20241205 "), "05/12/2024");
+        // Valeur inattendue : on la laisse telle quelle plutôt que d'inventer une date.
+        assert_eq!(format_install_date("2024"), "2024");
+        assert_eq!(format_install_date("31/01/2024"), "31/01/2024");
+    }
+
+    #[test]
+    fn reconnait_les_mises_a_jour_windows() {
+        assert!(is_update_release_type("Security Update"));
+        assert!(is_update_release_type("Update Rollup"));
+        assert!(is_update_release_type("hotfix"));
+        assert!(!is_update_release_type("Application"));
+
+        assert!(looks_like_kb_update("KB5034441"));
+        assert!(!looks_like_kb_update("KB"));
+        assert!(!looks_like_kb_update("KBanane"));
+        assert!(!looks_like_kb_update("Mise à jour KB5034441"));
+    }
+
+    #[test]
+    fn reecrit_looption_msi_de_maintenance() {
+        assert_eq!(
+            normalize_msi_uninstall("MsiExec.exe /I{1234-5678}".to_string()),
+            "MsiExec.exe /X{1234-5678}"
+        );
+        assert_eq!(
+            normalize_msi_uninstall("MsiExec.exe /i {1234-5678}".to_string()),
+            "MsiExec.exe /X {1234-5678}"
+        );
+        assert_eq!(
+            normalize_msi_uninstall("C:\\App\\uninst.exe /S".to_string()),
+            "C:\\App\\uninst.exe /S"
+        );
+    }
+
+    #[test]
+    fn extrait_lexecutable_de_display_icon() {
+        assert_eq!(
+            launch_command_from_display_icon(Some(r"C:\App\app.exe")),
+            Some(r"C:\App\app.exe".to_string())
+        );
+        assert_eq!(
+            launch_command_from_display_icon(Some(r"C:\App\app.exe,0")),
+            Some(r"C:\App\app.exe".to_string())
+        );
+        assert_eq!(
+            launch_command_from_display_icon(Some(r#""C:\App\app.exe",0"#)),
+            Some(r"C:\App\app.exe".to_string())
+        );
+        // Une virgule dans le chemin ne doit pas être prise pour un index d'icône.
+        assert_eq!(
+            launch_command_from_display_icon(Some(r"C:\Program Files\Foo, Inc\app.exe")),
+            Some(r"C:\Program Files\Foo, Inc\app.exe".to_string())
+        );
+        assert_eq!(
+            launch_command_from_display_icon(Some(r"C:\App\icon.ico,0")),
+            None
+        );
+        assert_eq!(launch_command_from_display_icon(Some("   ")), None);
     }
 }

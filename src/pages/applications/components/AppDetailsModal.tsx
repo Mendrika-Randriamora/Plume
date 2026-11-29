@@ -19,7 +19,9 @@ export function AppDetailsModal({ isOpen, onClose, details, loading }: Props) {
       ? t("applications.source.manual")
       : source === "windows"
         ? t("applications.source.windows")
-        : source;
+        : source === "store"
+          ? t("applications.source.store")
+          : source;
 
   return (
     <div className="modal-overlay" onClick={onClose}>
@@ -54,12 +56,36 @@ export function AppDetailsModal({ isOpen, onClose, details, loading }: Props) {
                   <span className="detail-value">{details.version}</span>
                 </div>
               )}
+              {details.publisher && (
+                <div className="detail-item">
+                  <span className="detail-label">{t("applications.modal.publisher")}</span>
+                  <span className="detail-value">{details.publisher}</span>
+                </div>
+              )}
+              {details.install_date && (
+                <div className="detail-item">
+                  <span className="detail-label">{t("applications.modal.installDate")}</span>
+                  <span className="detail-value">{details.install_date}</span>
+                </div>
+              )}
+              {details.architecture && (
+                <div className="detail-item">
+                  <span className="detail-label">{t("applications.modal.architecture")}</span>
+                  <span className="detail-value">{details.architecture}</span>
+                </div>
+              )}
               <div className="detail-item">
                 <span className="detail-label">{t("applications.modal.size")}</span>
                 <span className="detail-value">
                   {details.size === null ? t("common.unknown") : bytes(details.size)}
                 </span>
               </div>
+              {details.install_location && (
+                <div className="detail-item full-width">
+                  <span className="detail-label">{t("applications.modal.installLocation")}</span>
+                  <span className="detail-value muted">{details.install_location}</span>
+                </div>
+              )}
               {details.description && (
                 <div className="detail-item full-width">
                   <span className="detail-label">{t("applications.modal.description")}</span>
@@ -95,6 +121,18 @@ export function AppDetailsModal({ isOpen, onClose, details, loading }: Props) {
                 <div className="detail-item full-width">
                   <span className="detail-label">{t("applications.modal.desktopFile")}</span>
                   <span className="detail-value muted">{details.desktop_file}</span>
+                </div>
+              )}
+              {details.display_icon_path && (
+                <div className="detail-item full-width">
+                  <span className="detail-label">{t("applications.modal.displayIcon")}</span>
+                  <span className="detail-value muted">{details.display_icon_path}</span>
+                </div>
+              )}
+              {details.registry_key && (
+                <div className="detail-item full-width">
+                  <span className="detail-label">{t("applications.modal.registryKey")}</span>
+                  <span className="detail-value muted">{details.registry_key}</span>
                 </div>
               )}
             </div>

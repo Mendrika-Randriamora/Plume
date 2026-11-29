@@ -59,6 +59,7 @@
     "missing_package_id": "Aucun identifiant de paquet n'a été trouvé pour cette application.",
     "unknown_source": "Source de l'application inconnue.",
     "launch_failed": "Impossible de lancer l'application.",
+    "launch_not_supported": "Le registre Windows ne fournit pas de commande de lancement fiable pour cette application.",
     "snap_change_in_progress": "Une suppression est déjà en cours pour cette application. Patientez jusqu'à la fin, puis actualisez la liste.",
     "snap_in_use": "Ce snap est utilisé par d'autres snaps (base ou runtime) et ne peut pas être supprimé.",
     "resources_unavailable": "Impossible de lire l'état des ressources.",
@@ -473,7 +474,8 @@
     "showMore": "Afficher plus ({{count}})",
     "source": {
       "manual": "installée manuellement",
-      "windows": "Windows"
+      "windows": "Windows",
+      "store": "Microsoft Store"
     },
     "uninstall": "Désinstaller",
     "details": "Voir les détails",
@@ -484,12 +486,18 @@
       "package": "Paquet / identifiant",
       "source": "Source",
       "version": "Version",
+      "publisher": "Éditeur",
+      "installDate": "Date d'installation",
+      "architecture": "Architecture",
+      "installLocation": "Dossier d'installation",
       "size": "Taille",
       "description": "Description",
       "exec": "Commande d'exécution",
       "icon": "Icône",
       "categories": "Catégories",
       "desktopFile": "Fichier .desktop",
+      "displayIcon": "Icône (DisplayIcon)",
+      "registryKey": "Clé de registre",
       "manualNote": "Cette application a été installée à la main. Plume ne supprime pas son fichier .desktop automatiquement.",
       "desktopContent": "Contenu du fichier .desktop",
       "error": "Impossible de charger les détails de l'application."

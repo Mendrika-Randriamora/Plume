@@ -1,4 +1,12 @@
-export type ApplicationSource = "apt" | "dnf" | "pacman" | "snap" | "flatpak" | "manuel" | "windows";
+export type ApplicationSource =
+  | "apt"
+  | "dnf"
+  | "pacman"
+  | "snap"
+  | "flatpak"
+  | "manuel"
+  | "windows"
+  | "store";
 
 export interface Application {
   id: string;
@@ -7,6 +15,8 @@ export interface Application {
   version: string | null;
   size: number | null;
   source: ApplicationSource;
+  /** Absent sous Linux ; `false` quand aucune commande de désinstallation n'existe. */
+  uninstall_available?: boolean;
 }
 
 export interface ApplicationDetails {
@@ -21,4 +31,12 @@ export interface ApplicationDetails {
   icon: string | null;
   categories: string[] | null;
   exec: string | null;
+  /** Métadonnées Windows : absentes (donc `undefined`) hors Windows. */
+  publisher?: string;
+  install_location?: string;
+  display_icon_path?: string;
+  install_date?: string;
+  architecture?: string;
+  registry_key?: string;
+  uninstall_available?: boolean;
 }
