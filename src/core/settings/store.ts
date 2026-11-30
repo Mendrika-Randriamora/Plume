@@ -26,7 +26,6 @@ export interface Settings {
   textDark: Rgb;
   sidebarWidth: number; // largeur de la barre de navigation (px)
   diagnosticCooldownHours: number; // délai entre deux relevés de diagnostic (h)
-  diagnosticNotifications: boolean; // notifications de suivi d'un relevé de diagnostic
   pageOrder: string[]; // ordre des pages dans la barre latérale (vide = ordre du registre)
   hiddenPages: string[]; // pages masquées de la barre latérale
   roundedInterface: boolean; // coins arrondis ; désactivé = interface sans arrondi
@@ -66,7 +65,6 @@ export const DEFAULTS: Settings = {
   textDark: [232, 229, 222], // encre claire sur fond sombre
   sidebarWidth: SIDEBAR_DEFAULT,
   diagnosticCooldownHours: DIAGNOSTIC_COOLDOWN_DEFAULT_HOURS,
-  diagnosticNotifications: true,
   pageOrder: [],
   // Les pages Configuration et Démarrage sont masquées par défaut : elles
   // s'ouvrent depuis la barre de recherche ou depuis les réglages.
@@ -110,8 +108,6 @@ export function load(): Settings {
         typeof p.diagnosticCooldownHours === "number" && Number.isFinite(p.diagnosticCooldownHours)
           ? clampDiagnosticCooldownHours(p.diagnosticCooldownHours)
           : DEFAULTS.diagnosticCooldownHours,
-      diagnosticNotifications:
-        typeof p.diagnosticNotifications === "boolean" ? p.diagnosticNotifications : DEFAULTS.diagnosticNotifications,
       refreshInterval:
         typeof p.refreshInterval === "number" && Number.isFinite(p.refreshInterval)
           ? Math.min(60_000, Math.max(500, Math.round(p.refreshInterval)))

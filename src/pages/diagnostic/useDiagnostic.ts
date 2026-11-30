@@ -62,8 +62,6 @@ export function useDiagnostic(): DiagnosticController {
 
   const showNotification = useCallback(
     (input: NotificationInput, terminal = false) => {
-      // Le suivi du relevé peut être désactivé depuis les réglages.
-      if (!settings.diagnosticNotifications) return;
       if (notificationId.current) {
         updateNotification(notificationId.current, input);
       } else {
@@ -73,7 +71,7 @@ export function useDiagnostic(): DiagnosticController {
       // nouvelle bulle plutôt que de tenter de mettre à jour celle-ci.
       if (terminal) notificationId.current = null;
     },
-    [notify, updateNotification, settings.diagnosticNotifications],
+    [notify, updateNotification],
   );
 
   const refresh = useCallback(async () => {
