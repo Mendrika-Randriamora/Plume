@@ -86,7 +86,18 @@
     "porter_scan_failed": "Reading ports failed.",
     "invalid_title_bar_mode": "This title bar mode is not recognized.",
     "title_bar_write_failed": "Could not save the title bar mode.",
-    "licenses_unavailable": "Couldn't read the third-party licenses."
+    "licenses_unavailable": "Couldn't read the third-party licenses.",
+    "diagnostic_already_running": "A snapshot is already running.",
+    "diagnostic_not_running": "No snapshot is running.",
+    "diagnostic_duration_too_short": "A snapshot must last at least 10 seconds.",
+    "diagnostic_duration_too_long": "A snapshot cannot last more than 5 minutes.",
+    "diagnostic_storage_unavailable": "Couldn't access Plume's data folder.",
+    "diagnostic_write_failed": "Couldn't save the snapshot. Check free disk space and permissions.",
+    "diagnostic_state_unavailable": "Couldn't read the diagnostic state.",
+    "diagnostic_state_write_failed": "Couldn't save the diagnostic state.",
+    "diagnostic_internal": "The snapshot failed because of an internal error.",
+    "diagnostic_cooldown": "A snapshot was taken recently.",
+    "diagnostic_cooldown_invalid": "The delay between diagnostics is not valid."
   },
   "updater": {
     "banner": {
@@ -166,6 +177,49 @@
       "totalRead": "Total read {{total}}",
       "totalWritten": "Total written {{total}}"
     }
+  },
+  "diagnostic": {
+    "title": "Diagnostic",
+    "subtitle": "Save a snapshot of your computer's state.",
+    "intro": "Plume observes your system for the chosen duration, then saves a local file. No data leaves your machine.",
+    "start": "Start",
+    "cancel": "Cancel snapshot",
+    "duration": {
+      "label": "Snapshot duration",
+      "hint": "Between 10 seconds and 5 minutes.",
+      "seconds": "{{seconds}} s",
+      "minutes": "{{minutes}} min",
+      "minutesSeconds": "{{minutes}} min {{seconds}} s",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "progress": {
+      "title": "Snapshot in progress",
+      "samples_one": "{{count}} sample",
+      "samples_other": "{{count}} samples",
+      "elapsed": "{{elapsed}} of {{duration}}",
+      "remaining": "Time remaining: {{remaining}}",
+      "keepOpen": "You can close this window: the snapshot keeps running in the background."
+    },
+    "done": {
+      "title": "Snapshot saved",
+      "text": "The snapshot was saved on your computer.",
+      "file": "File",
+      "openFolder": "Open folder",
+      "openFailed": "Couldn't open the snapshots folder."
+    },
+    "cancelled": {
+      "title": "Snapshot cancelled",
+      "text": "No file was saved."
+    },
+    "error": {
+      "title": "The snapshot could not be completed",
+      "generic": "Something went wrong during the snapshot.",
+      "retry": "Try again"
+    },
+    "errors": {
+      "cooldown": "A snapshot was taken recently. Try again in {{remaining}}."
+    },
+    "bypass": "5-hour delay bypassed (development mode)."
   },
   "processes": {
     "title": "Processes",
@@ -695,6 +749,9 @@
       "refresh": "Refresh rate",
       "refreshHint": "Interval between live data samples (Home, Resources and Processes).",
       "refreshSeconds": "{{seconds}} s",
+      "diagnosticCooldown": "Delay between diagnostics",
+      "diagnosticCooldownHint": "Wait time before a new snapshot can be started (0 = no delay).",
+      "diagnosticCooldownUnit": "h",
       "updatesNote": "Plume updates are installed from the “Updates” page."
     },
     "appearance": {

@@ -3,6 +3,7 @@ pub mod appearance;
 pub mod applications;
 pub mod clean;
 pub mod config;
+pub mod diagnostic;
 pub mod disk;
 pub mod home;
 pub mod porter;

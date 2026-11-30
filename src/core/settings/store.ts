@@ -25,6 +25,7 @@ export interface Settings {
   textLight: Rgb;
   textDark: Rgb;
   sidebarWidth: number; // largeur de la barre de navigation (px)
+  diagnosticCooldownHours: number; // délai entre deux relevés de diagnostic (h)
   pageOrder: string[]; // ordre des pages dans la barre latérale (vide = ordre du registre)
   hiddenPages: string[]; // pages masquées de la barre latérale
   roundedInterface: boolean; // coins arrondis ; désactivé = interface sans arrondi
@@ -38,6 +39,20 @@ export const SIDEBAR_MIN = 64;
 export const SIDEBAR_MAX = 360;
 export const SIDEBAR_DEFAULT = 210;
 
+/** Délai entre deux diagnostics, aligné sur les bornes imposées par Rust. */
+export const DIAGNOSTIC_COOLDOWN_MIN_HOURS = 0;
+export const DIAGNOSTIC_COOLDOWN_MAX_HOURS = 720; // 30 jours
+export const DIAGNOSTIC_COOLDOWN_DEFAULT_HOURS = 5;
+
+/** Ramène un délai de diagnostic dans les bornes, en heures entières. */
+export function clampDiagnosticCooldownHours(value: number): number {
+  if (!Number.isFinite(value)) return DIAGNOSTIC_COOLDOWN_DEFAULT_HOURS;
+  return Math.min(
+    DIAGNOSTIC_COOLDOWN_MAX_HOURS,
+    Math.max(DIAGNOSTIC_COOLDOWN_MIN_HOURS, Math.round(value)),
+  );
+}
+
 export const DEFAULTS: Settings = {
   lang: detectLang(),
   theme: "system",
@@ -49,6 +64,7 @@ export const DEFAULTS: Settings = {
   textLight: [58, 54, 47], // encre sombre sur fond clair
   textDark: [232, 229, 222], // encre claire sur fond sombre
   sidebarWidth: SIDEBAR_DEFAULT,
+  diagnosticCooldownHours: DIAGNOSTIC_COOLDOWN_DEFAULT_HOURS,
   pageOrder: [],
   // Les pages Configuration et Démarrage sont masquées par défaut : elles
   // s'ouvrent depuis la barre de recherche ou depuis les réglages.
@@ -88,6 +104,10 @@ export function load(): Settings {
         typeof p.sidebarWidth === "number" && Number.isFinite(p.sidebarWidth)
           ? Math.min(SIDEBAR_MAX, Math.max(SIDEBAR_MIN, Math.round(p.sidebarWidth)))
           : DEFAULTS.sidebarWidth,
+      diagnosticCooldownHours:
+        typeof p.diagnosticCooldownHours === "number" && Number.isFinite(p.diagnosticCooldownHours)
+          ? clampDiagnosticCooldownHours(p.diagnosticCooldownHours)
+          : DEFAULTS.diagnosticCooldownHours,
       refreshInterval:
         typeof p.refreshInterval === "number" && Number.isFinite(p.refreshInterval)
           ? Math.min(60_000, Math.max(500, Math.round(p.refreshInterval)))

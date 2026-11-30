@@ -50,6 +50,7 @@ import {
   Square as LucideSquare,
   SquarePlay as LucideSquarePlay,
   Star as LucideStar,
+  Stethoscope as LucideStethoscope,
   Trash2 as LucideTrash2,
   TriangleAlert as LucideTriangleAlert,
   X as LucideX,
@@ -103,6 +104,7 @@ import {
   Square as SketchySquare,
   SquarePlay as SketchySquarePlay,
   Star as SketchyStar,
+  Stethoscope as SketchyStethoscope,
   Trash2 as SketchyTrash2,
   TriangleAlert as SketchyTriangleAlert,
   X as SketchyX,
@@ -358,6 +360,12 @@ export function Square(props: AppIconProps) {
 export function SquarePlay(props: AppIconProps) {
   const { settings } = useSettings();
   const Icon = settings.iconLibrary === "sketchy" ? SketchySquarePlay : LucideSquarePlay;
+  return <Icon {...props} />;
+}
+
+export function Stethoscope(props: AppIconProps) {
+  const { settings } = useSettings();
+  const Icon = settings.iconLibrary === "sketchy" ? SketchyStethoscope : LucideStethoscope;
   return <Icon {...props} />;
 }
 

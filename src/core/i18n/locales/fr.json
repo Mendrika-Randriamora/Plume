@@ -86,7 +86,18 @@
     "porter_scan_failed": "La lecture des ports a échoué.",
     "invalid_title_bar_mode": "Ce mode de barre de titre n'est pas reconnu.",
     "title_bar_write_failed": "Impossible d'enregistrer le mode de barre de titre.",
-    "licenses_unavailable": "Impossible de lire les licences tierces."
+    "licenses_unavailable": "Impossible de lire les licences tierces.",
+    "diagnostic_already_running": "Un relevé est déjà en cours.",
+    "diagnostic_not_running": "Aucun relevé n'est en cours.",
+    "diagnostic_duration_too_short": "La durée minimale d'un relevé est de 10 secondes.",
+    "diagnostic_duration_too_long": "La durée maximale d'un relevé est de 5 minutes.",
+    "diagnostic_storage_unavailable": "Impossible d'accéder au dossier de données de Plume.",
+    "diagnostic_write_failed": "Impossible d'enregistrer le relevé. Vérifiez l'espace disque et les autorisations.",
+    "diagnostic_state_unavailable": "Impossible de lire l'état du diagnostic.",
+    "diagnostic_state_write_failed": "Impossible d'enregistrer l'état du diagnostic.",
+    "diagnostic_internal": "Le relevé a échoué à cause d'une erreur interne.",
+    "diagnostic_cooldown": "Un relevé a déjà été fait récemment.",
+    "diagnostic_cooldown_invalid": "Le délai entre deux diagnostics n'est pas valide."
   },
   "updater": {
     "banner": {
@@ -166,6 +177,49 @@
       "totalRead": "Total lu {{total}}",
       "totalWritten": "Total écrit {{total}}"
     }
+  },
+  "diagnostic": {
+    "title": "Diagnostic",
+    "subtitle": "Enregistrez un relevé de l'état de votre ordinateur.",
+    "intro": "Plume observe votre système pendant la durée choisie, puis enregistre un fichier local. Aucune donnée ne quitte votre machine.",
+    "start": "Lancer",
+    "cancel": "Annuler le relevé",
+    "duration": {
+      "label": "Durée du relevé",
+      "hint": "Entre 10 secondes et 5 minutes.",
+      "seconds": "{{seconds}} s",
+      "minutes": "{{minutes}} min",
+      "minutesSeconds": "{{minutes}} min {{seconds}} s",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "progress": {
+      "title": "Relevé en cours",
+      "samples_one": "{{count}} échantillon",
+      "samples_other": "{{count}} échantillons",
+      "elapsed": "{{elapsed}} sur {{duration}}",
+      "remaining": "Temps restant : {{remaining}}",
+      "keepOpen": "Vous pouvez fermer cette fenêtre : le relevé continue en arrière-plan."
+    },
+    "done": {
+      "title": "Relevé enregistré",
+      "text": "Le relevé a été enregistré sur votre ordinateur.",
+      "file": "Fichier",
+      "openFolder": "Ouvrir le dossier",
+      "openFailed": "Impossible d'ouvrir le dossier des relevés."
+    },
+    "cancelled": {
+      "title": "Relevé annulé",
+      "text": "Aucun fichier n'a été enregistré."
+    },
+    "error": {
+      "title": "Le relevé n'a pas pu être terminé",
+      "generic": "Une erreur est survenue pendant le relevé.",
+      "retry": "Réessayer"
+    },
+    "errors": {
+      "cooldown": "Un relevé a déjà été fait récemment. Réessayez dans {{remaining}}."
+    },
+    "bypass": "Délai de 5 heures contourné (mode développement)."
   },
   "processes": {
     "title": "Processus",
@@ -695,6 +749,9 @@
       "refresh": "Fréquence de rafraîchissement",
       "refreshHint": "Intervalle entre deux relevés des données en direct (Accueil, Ressources et Processus).",
       "refreshSeconds": "{{seconds}} s",
+      "diagnosticCooldown": "Délai entre deux diagnostics",
+      "diagnosticCooldownHint": "Temps d'attente avant de pouvoir lancer un nouveau relevé (0 = aucun délai).",
+      "diagnosticCooldownUnit": "h",
       "updatesNote": "Les mises à jour de Plume s'installent depuis la page « Mises à jour »."
     },
     "appearance": {

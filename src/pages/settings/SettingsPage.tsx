@@ -19,7 +19,12 @@ import { getCurrentVersion } from "@/core/updater";
 import i18n, { LANGS, type Lang } from "@/core/i18n";
 import { useSettings } from "@/core/settings/SettingsProvider";
 import { resolveDark, FONTS } from "@/core/settings/theme";
-import { DEFAULTS } from "@/core/settings/store";
+import {
+  clampDiagnosticCooldownHours,
+  DEFAULTS,
+  DIAGNOSTIC_COOLDOWN_MAX_HOURS,
+  DIAGNOSTIC_COOLDOWN_MIN_HOURS,
+} from "@/core/settings/store";
 import type { FontKey, IconLibrary, Permissions, Rgb, ThemeMode } from "@/core/settings/store";
 import { orderedPages } from "@/pages/registry";
 import { AboutPage } from "@/pages/about/AboutPage";
@@ -212,7 +217,10 @@ export function SettingsPage() {
   const resetSection = (id: SectionId) => {
     switch (id) {
       case "app":
-        update({ refreshInterval: DEFAULTS.refreshInterval });
+        update({
+          refreshInterval: DEFAULTS.refreshInterval,
+          diagnosticCooldownHours: DEFAULTS.diagnosticCooldownHours,
+        });
         break;
       case "appearance":
         update({
@@ -308,6 +316,29 @@ export function SettingsPage() {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="field">
+            <span>
+              {t("settings.app.diagnosticCooldown")}
+              <span className="muted small block">{t("settings.app.diagnosticCooldownHint")}</span>
+            </span>
+            <div className="row gap">
+              <input
+                type="number"
+                className="number-input"
+                min={DIAGNOSTIC_COOLDOWN_MIN_HOURS}
+                max={DIAGNOSTIC_COOLDOWN_MAX_HOURS}
+                step={1}
+                value={s.diagnosticCooldownHours}
+                aria-label={t("settings.app.diagnosticCooldown")}
+                onChange={(e) =>
+                  update({
+                    diagnosticCooldownHours: clampDiagnosticCooldownHours(Number(e.target.value)),
+                  })
+                }
+              />
+              <span className="muted">{t("settings.app.diagnosticCooldownUnit")}</span>
+            </div>
           </div>
         </Card>
       )}

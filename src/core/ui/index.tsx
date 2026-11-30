@@ -52,6 +52,7 @@ export {
   Square,
   SquarePlay,
   Star,
+  Stethoscope,
   Trash2,
   TriangleAlert,
   X,

@@ -352,6 +352,18 @@ label.field { cursor: pointer; }
 .modal-content { padding: 20px; }
 .modal-content .repo-form { margin-top: 16px; }
 .modal-content .repo-add-foot { margin-top: 16px; }
+
+/* Diagnostic */
+.diagnostic-modal { max-width: 520px; }
+.diagnostic-form, .diagnostic-progress, .diagnostic-result { display: flex; flex-direction: column; gap: 14px; }
+.diagnostic-duration { display: flex; flex-direction: column; gap: 8px; }
+.diagnostic-duration-head, .diagnostic-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.diagnostic-duration-value { font-variant-numeric: tabular-nums; }
+.diagnostic-meter { height: 10px; }
+.diagnostic-actions { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+.diagnostic-file { margin-top: 4px; padding: 8px 10px; border-radius: var(--radius-sm); background: var(--hover); font-family: monospace; font-size: 0.85em; word-break: break-all; }
+.diagnostic-debug { color: var(--muted); font-size: 0.85em; }
+
 .detail-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
 .detail-item { display: flex; flex-direction: column; gap: 4px; }
 .detail-item.full-width { grid-column: 1 / -1; }
