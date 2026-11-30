@@ -48,6 +48,7 @@
     "path_outside_home": "Ce chemin se trouve en dehors de votre dossier personnel.",
     "open_failed": "Impossible d'ouvrir le dossier.",
     "command_failed": "La commande système a échoué.",
+    "dpkg_locked": "Un autre outil utilise le verrou dpkg. Plume attend la fin de cette opération ; réessayez dans quelques instants si l'échec persiste.",
     "pkexec_missing": "pkexec est introuvable : installez le paquet « polkit ».",
     "permission_denied": "Autorisation refusée ou annulée.",
     "unsupported_package_manager": "Ce gestionnaire de paquets n'est pas reconnu.",
@@ -372,6 +373,11 @@
       "idle": "Cliquez sur « Rechercher ». Votre mot de passe sera demandé une seule fois.",
       "checking": "Recherche en cours…",
       "updating": "Mise à jour en cours, ne fermez pas Plume…",
+      "banner": {
+        "checking": "Recherche de mises à jour en cours. Vous pouvez changer de page…",
+        "updating": "Mise à jour du système en cours. Vous pouvez changer de page, Plume continue…",
+        "view": "Voir la progression"
+      },
       "done": "Tout est à jour. Un redémarrage peut être utile.",
       "latest": "Tout est à jour."
     },

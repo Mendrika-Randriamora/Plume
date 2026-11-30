@@ -48,6 +48,7 @@
     "path_outside_home": "This path is outside your home folder.",
     "open_failed": "Couldn't open the folder.",
     "command_failed": "The system command failed.",
+    "dpkg_locked": "Another tool is using the dpkg lock. Plume waits for it to finish; try again in a moment if it keeps failing.",
     "pkexec_missing": "pkexec is missing. Install the polkit package.",
     "permission_denied": "Permission denied or cancelled.",
     "unsupported_package_manager": "This package manager isn't supported.",
@@ -372,6 +373,11 @@
       "idle": "Click “Search”. You'll be asked for your password only once.",
       "checking": "Searching…",
       "updating": "Updating, don't close Plume…",
+      "banner": {
+        "checking": "Checking for updates. You can switch pages…",
+        "updating": "System update in progress. You can switch pages, Plume will keep going…",
+        "view": "View progress"
+      },
       "done": "Everything is up to date. A restart may help.",
       "latest": "Everything is up to date."
     },

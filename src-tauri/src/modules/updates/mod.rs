@@ -90,6 +90,14 @@ pub(crate) fn exec_root(args: &[&str]) -> Result<RootOutput, String> {
     })
 }
 
+/// apt écrit ce message en anglais (`LC_ALL=C`) quand un autre outil — par
+/// exemple `unattended-upgrades` — détient le verrou dpkg.
+fn is_dpkg_lock_error(stderr: &str) -> bool {
+    stderr.contains("Unable to acquire the dpkg frontend lock")
+        || stderr.contains("Could not get lock /var/lib/dpkg/lock-frontend")
+        || stderr.contains("Could not get lock /var/lib/dpkg/lock")
+}
+
 pub(crate) fn run_root(args: &[&str]) -> Result<String, String> {
     let out = exec_root(args)?;
     match out.code {
@@ -97,9 +105,24 @@ pub(crate) fn run_root(args: &[&str]) -> Result<String, String> {
         Some(126) | Some(127) => Err("permission_denied".into()),
         _ => {
             out.log_failure();
-            Err("command_failed".into())
+            Err(if is_dpkg_lock_error(&out.stderr) {
+                "dpkg_locked".into()
+            } else {
+                "command_failed".into()
+            })
         }
     }
+}
+
+/// Attend que le verrou dpkg soit libre au lieu d'échouer immédiatement.
+/// Le délai est appliqué dans la même session `pkexec` : pas de second mot de
+/// passe demandé à l'utilisateur.
+const APT_LOCK_TIMEOUT: &str = "DPkg::Lock::Timeout=120";
+
+pub(crate) fn apt_root(args: &[&str]) -> Result<String, String> {
+    let mut full = vec!["apt-get", "-o", APT_LOCK_TIMEOUT];
+    full.extend_from_slice(args);
+    run_root(&full)
 }
 
 // ---------- Mises à jour ----------
@@ -125,7 +148,7 @@ pub async fn check_updates(refresh: bool) -> Result<UpdateInfo, String> {
         match manager {
             Manager::Apt => {
                 if refresh {
-                    run_root(&["apt-get", "update"])?;
+                    apt_root(&["update"])?;
                 }
                 let (out, _) = run("apt", &["list", "--upgradable"])?;
                 for l in out.lines().filter(|l| l.contains("upgradable from")) {
@@ -182,7 +205,7 @@ pub async fn check_updates(refresh: bool) -> Result<UpdateInfo, String> {
 pub async fn apply_updates() -> Result<(), String> {
     blocking(|| {
         match detect() {
-            Manager::Apt => run_root(&["apt-get", "-y", "upgrade"])?,
+            Manager::Apt => apt_root(&["-y", "upgrade"])?,
             Manager::Pacman => run_root(&["pacman", "-Syu", "--noconfirm"])?,
             Manager::Dnf => run_root(&["dnf", "-y", "upgrade"])?,
             Manager::None => return Err("unsupported_package_manager".into()),
@@ -240,7 +263,7 @@ pub async fn remove_obsolete() -> Result<(), String> {
     blocking(|| {
         let m = detect();
         match m {
-            Manager::Apt => run_root(&["apt-get", "-y", "autoremove"])?,
+            Manager::Apt => apt_root(&["-y", "autoremove"])?,
             Manager::Dnf => run_root(&["dnf", "-y", "autoremove"])?,
             Manager::Pacman => {
                 let names = obsolete_names(m)?;

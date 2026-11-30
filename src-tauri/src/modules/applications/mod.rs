@@ -3,7 +3,7 @@ use std::path::PathBuf;
 use std::sync::RwLock;
 
 #[cfg(target_os = "linux")]
-use crate::modules::updates::{detect, exec_root, run_root, Manager};
+use crate::modules::updates::{apt_root, detect, exec_root, run_root, Manager};
 #[cfg(target_os = "linux")]
 use crate::shared::blocking;
 #[cfg(target_os = "windows")]
@@ -478,7 +478,7 @@ fn uninstall_entry(entry: &CachedApplication) -> Result<(), String> {
 
     match entry.app.source.as_str() {
         "apt" => {
-            run_root(&["apt-get", "remove", "-y", package])?;
+            apt_root(&["remove", "-y", package])?;
         }
         "dnf" => {
             run_root(&["dnf", "remove", "-y", package])?;

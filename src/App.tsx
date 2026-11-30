@@ -7,6 +7,7 @@ import { TitleBar } from "@/core/layout/TitleBar";
 import { useMaximized } from "@/core/layout/useMaximized";
 import { NavContext } from "@/core/layout/nav";
 import { UpdateBanner } from "@/core/updater/UpdateBanner";
+import { SystemUpdateBanner } from "@/pages/updates/components/SystemUpdateBanner";
 import { useSettings } from "@/core/settings/SettingsProvider";
 import { Loading } from "@/core/ui";
 import { usePolling } from "@/core/live";
@@ -62,6 +63,7 @@ export default function App() {
           <main className="content">
             <div className="page">
               <UpdateBanner />
+              {current !== "updates" && <SystemUpdateBanner />}
               <Suspense fallback={<Loading />}>
                 <Page />
               </Suspense>
