@@ -8,6 +8,7 @@ import {
   FileText,
   GripVertical,
   Info,
+  NumberStepper,
   PageHeader,
   Palette,
   PanelLeftClose,
@@ -20,7 +21,6 @@ import i18n, { LANGS, type Lang } from "@/core/i18n";
 import { useSettings } from "@/core/settings/SettingsProvider";
 import { resolveDark, FONTS } from "@/core/settings/theme";
 import {
-  clampDiagnosticCooldownHours,
   DEFAULTS,
   DIAGNOSTIC_COOLDOWN_MAX_HOURS,
   DIAGNOSTIC_COOLDOWN_MIN_HOURS,
@@ -323,19 +323,12 @@ export function SettingsPage() {
               <span className="muted small block">{t("settings.app.diagnosticCooldownHint")}</span>
             </span>
             <div className="row gap">
-              <input
-                type="number"
-                className="number-input"
+              <NumberStepper
+                value={s.diagnosticCooldownHours}
                 min={DIAGNOSTIC_COOLDOWN_MIN_HOURS}
                 max={DIAGNOSTIC_COOLDOWN_MAX_HOURS}
-                step={1}
-                value={s.diagnosticCooldownHours}
-                aria-label={t("settings.app.diagnosticCooldown")}
-                onChange={(e) =>
-                  update({
-                    diagnosticCooldownHours: clampDiagnosticCooldownHours(Number(e.target.value)),
-                  })
-                }
+                onChange={(value) => update({ diagnosticCooldownHours: value })}
+                ariaLabel={t("settings.app.diagnosticCooldown")}
               />
               <span className="muted">{t("settings.app.diagnosticCooldownUnit")}</span>
             </div>
@@ -373,13 +366,12 @@ export function SettingsPage() {
           </div>
           <div className="field">
             <span>{t("settings.appearance.fontSize")}</span>
-            <input
-              type="number"
-              className="number-input"
+            <NumberStepper
+              value={s.fontSize}
               min={FONT_SIZE_MIN}
               max={FONT_SIZE_MAX}
-              value={s.fontSize}
-              onChange={(e) => setFontSize(Number(e.target.value))}
+              onChange={setFontSize}
+              ariaLabel={t("settings.appearance.fontSize")}
             />
           </div>
           <div className="field">

@@ -21,6 +21,8 @@
     "collapseSidebar": "Collapse the navigation bar",
     "expandSidebar": "Expand the navigation bar",
     "back": "Back",
+    "increase": "Increase",
+    "decrease": "Decrease",
     "celsius": "{{value}} °C",
     "perSecond": "{{value}}/s",
     "cpu": "CPU",

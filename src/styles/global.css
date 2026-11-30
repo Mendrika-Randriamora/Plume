@@ -267,6 +267,16 @@ input[type="range"] { accent-color: var(--accent); width: 100%; }
 input[type="number"] { width: 78px; background-color: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 6px 10px; }
 input[type="number"]:hover { border-color: var(--muted); }
 input[type="number"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+/* Le spinner natif ne suit pas le thème sombre : on le masque et on utilise nos boutons. */
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.number-stepper { display: inline-flex; align-items: center; gap: 4px; }
+.number-stepper input[type="number"] { width: 58px; text-align: center; padding: 6px 4px; }
+.number-stepper-btn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); color: var(--ink); }
+.number-stepper-btn:hover:not(:disabled) { border-color: var(--muted); background: var(--hover); }
+.number-stepper-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.number-stepper-btn:disabled { opacity: 0.4; cursor: default; }
 input[type="color"] { width: 44px; height: 30px; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-sm); background: var(--panel); cursor: pointer; }
 input[type="color"]:hover { border-color: var(--muted); }
 input[type="color"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }

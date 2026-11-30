@@ -21,6 +21,8 @@
     "collapseSidebar": "Réduire la barre de navigation",
     "expandSidebar": "Déployer la barre de navigation",
     "back": "Retour",
+    "increase": "Augmenter",
+    "decrease": "Diminuer",
     "celsius": "{{value}} °C",
     "perSecond": "{{value}}/s",
     "cpu": "Processeur",
