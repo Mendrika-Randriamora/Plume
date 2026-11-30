@@ -547,6 +547,17 @@ export function SettingsPage() {
               })}
             </div>
             <p className="muted small">{t("settings.navigation.pinned")}</p>
+            <label className="perm">
+              <input
+                type="checkbox"
+                checked={s.diagnosticNotifications}
+                onChange={(e) => update({ diagnosticNotifications: e.target.checked })}
+              />
+              <span>
+                {t("settings.navigation.diagnosticNotifications.title")}
+                <span className="muted small block">{t("settings.navigation.diagnosticNotifications.hint")}</span>
+              </span>
+            </label>
           </Card>
         </>
       )}

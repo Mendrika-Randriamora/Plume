@@ -819,7 +819,11 @@
         "windowsOnly": "Windows uniquement",
         "macosOnly": "macOS uniquement"
       },
-      "pinned": "Les réglages restent toujours accessibles en bas de la barre latérale."
+      "pinned": "Les réglages restent toujours accessibles en bas de la barre latérale.",
+      "diagnosticNotifications": {
+        "title": "Notifications de diagnostic",
+        "hint": "Afficher une notification pour suivre un relevé de diagnostic."
+      }
     },
     "permissions": {
       "title": "Autorisations",

@@ -819,7 +819,11 @@
         "windowsOnly": "Windows only",
         "macosOnly": "macOS only"
       },
-      "pinned": "Settings always remain available at the bottom of the sidebar."
+      "pinned": "Settings always remain available at the bottom of the sidebar.",
+      "diagnosticNotifications": {
+        "title": "Diagnostic notifications",
+        "hint": "Show a notification to follow a diagnostic snapshot."
+      }
     },
     "permissions": {
       "title": "Permissions",
