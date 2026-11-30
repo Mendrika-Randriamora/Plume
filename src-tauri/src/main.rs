@@ -12,6 +12,7 @@ fn main() {
     let mut builder = tauri::Builder::default()
         .manage(modules::applications::ApplicationsState::default())
         .manage(modules::config::ConfigState::default())
+        .manage(modules::diagnostic::DiagnosticState::default())
         .manage(modules::home::HomeState::default())
         .manage(modules::resources::ResourcesState::default())
         .manage(modules::processes::ProcessesState::default())
@@ -92,6 +93,9 @@ fn main() {
             modules::config::list_favorites,
             modules::config::add_favorite,
             modules::config::remove_favorite,
+            modules::diagnostic::start_diagnostic,
+            modules::diagnostic::cancel_diagnostic,
+            modules::diagnostic::get_diagnostic_state,
         ])
         .run(context)
         .expect("erreur au lancement de Plume");

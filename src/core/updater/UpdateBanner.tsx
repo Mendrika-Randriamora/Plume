@@ -1,21 +1,37 @@
+import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { Download } from "@/core/ui";
 import { useNav } from "@/core/layout/nav";
+import { useNotifications } from "@/core/notifications/NotificationProvider";
 import { useAppUpdate } from "./useAppUpdate";
 
-/** Bandeau discret affiché uniquement quand une nouvelle version de Plume existe. */
+/** Notification discrète affichée uniquement quand une nouvelle version de Plume existe. */
 export function UpdateBanner() {
   const { t } = useTranslation();
   const { phase, update, allowed } = useAppUpdate(true);
   const { go } = useNav();
+  const { notify, dismiss } = useNotifications();
+  const notificationId = useRef<string | null>(null);
 
-  if (phase !== "available" || !update || !allowed) return null;
+  useEffect(() => {
+    if (phase === "available" && update && allowed) {
+      if (notificationId.current) return;
+      notificationId.current = notify({
+        tone: "info",
+        title: t("updater.notification.title"),
+        message: t("updater.banner.available", { version: update.version }),
+        action: {
+          label: t("updater.banner.view"),
+          onClick: () => go("updates"),
+        },
+      });
+      return;
+    }
 
-  return (
-    <button className="notice update-banner row gap" onClick={() => go("updates")}>
-      <Download size={16} strokeWidth={1.75} />
-      <span className="grow">{t("updater.banner.available", { version: update.version })}</span>
-      <span className="small muted nowrap">{t("updater.banner.view")}</span>
-    </button>
-  );
+    if (notificationId.current) {
+      dismiss(notificationId.current);
+      notificationId.current = null;
+    }
+  }, [phase, update, allowed, go, notify, dismiss, t]);
+
+  return null;
 }

@@ -6,7 +6,9 @@ import { Sidebar } from "@/core/layout/Sidebar";
 import { TitleBar } from "@/core/layout/TitleBar";
 import { useMaximized } from "@/core/layout/useMaximized";
 import { NavContext } from "@/core/layout/nav";
+import { NotificationProvider } from "@/core/notifications/NotificationProvider";
 import { UpdateBanner } from "@/core/updater/UpdateBanner";
+import { SystemUpdateBanner } from "@/pages/updates/components/SystemUpdateBanner";
 import { useSettings } from "@/core/settings/SettingsProvider";
 import { Loading } from "@/core/ui";
 import { usePolling } from "@/core/live";
@@ -54,23 +56,26 @@ export default function App() {
   const showTitleBar = titleBarMode !== "native";
 
   return (
-    <NavContext.Provider value={{ go: setCurrent }}>
-      <div className={`shell ${settings.roundedInterface ? "shell-rounded" : ""}`}>
-        {showTitleBar && <TitleBar title={t(page.label)} />}
-        <div className="shell-body">
-          <Sidebar current={current} onSelect={setCurrent} />
-          <main className="content">
-            <div className="page">
-              <UpdateBanner />
-              <Suspense fallback={<Loading />}>
-                <Page />
-              </Suspense>
-            </div>
-          </main>
+    <NotificationProvider>
+      <NavContext.Provider value={{ go: setCurrent }}>
+        <div className={`shell ${settings.roundedInterface ? "shell-rounded" : ""}`}>
+          {showTitleBar && <TitleBar title={t(page.label)} />}
+          <div className="shell-body">
+            <Sidebar current={current} onSelect={setCurrent} />
+            <main className="content">
+              <div className="page">
+                <UpdateBanner />
+                <SystemUpdateBanner />
+                <Suspense fallback={<Loading />}>
+                  <Page />
+                </Suspense>
+              </div>
+            </main>
+          </div>
+          {showTitleBar && <ResizeZones />}
         </div>
-        {showTitleBar && <ResizeZones />}
-      </div>
-    </NavContext.Provider>
+      </NavContext.Provider>
+    </NotificationProvider>
   );
 }
 

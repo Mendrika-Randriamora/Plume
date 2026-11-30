@@ -1,6 +1,6 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader2 } from "./icons";
+import { CheckCircle2, CircleAlert, Info, Loader2, Minus, Plus, TriangleAlert, X } from "./icons";
 import type { AppIcon } from "./icons";
 
 export {
@@ -52,6 +52,7 @@ export {
   Square,
   SquarePlay,
   Star,
+  Stethoscope,
   Trash2,
   TriangleAlert,
   X,
@@ -87,6 +88,123 @@ export function Button({ icon: Icon, busy, variant = "solid", children, ...rest 
       {busy ? <Loader2 size={16} className="spin" /> : Icon ? <Icon size={16} strokeWidth={1.75} /> : null}
       {children}
     </button>
+  );
+}
+
+interface NumberStepperProps {
+  value: number;
+  min: number;
+  max: number;
+  step?: number;
+  onChange: (value: number) => void;
+  ariaLabel?: string;
+}
+
+/**
+ * Champ numérique avec boutons − / +. Le spinner natif est masqué en CSS car
+ * il ne suit pas le thème sombre.
+ */
+export function NumberStepper({ value, min, max, step = 1, onChange, ariaLabel }: NumberStepperProps) {
+  const { t } = useTranslation();
+  const clamp = (next: number) => Math.min(max, Math.max(min, next));
+  const adjust = (delta: number) => onChange(clamp(value + delta));
+
+  return (
+    <div className="number-stepper">
+      <button
+        type="button"
+        className="number-stepper-btn"
+        onClick={() => adjust(-step)}
+        disabled={value <= min}
+        aria-label={t("common.decrease")}
+        title={t("common.decrease")}
+      >
+        <Minus size={14} strokeWidth={2} />
+      </button>
+      <input
+        type="number"
+        className="number-input"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        aria-label={ariaLabel}
+        onChange={(event) => {
+          const next = Number(event.target.value);
+          if (Number.isFinite(next)) onChange(clamp(next));
+        }}
+      />
+      <button
+        type="button"
+        className="number-stepper-btn"
+        onClick={() => adjust(step)}
+        disabled={value >= max}
+        aria-label={t("common.increase")}
+        title={t("common.increase")}
+      >
+        <Plus size={14} strokeWidth={2} />
+      </button>
+    </div>
+  );
+}
+
+export type NotificationTone = "info" | "success" | "warning" | "error";
+
+export interface NotificationAction {
+  label: string;
+  onClick: () => void;
+}
+
+export interface NotificationProps {
+  tone: NotificationTone;
+  title: string;
+  message?: string;
+  action?: NotificationAction;
+  icon?: AppIcon;
+  busy?: boolean;
+  onClose?: () => void;
+}
+
+const NOTIFICATION_ICONS: Record<NotificationTone, AppIcon> = {
+  info: Info,
+  success: CheckCircle2,
+  warning: TriangleAlert,
+  error: CircleAlert,
+};
+
+/** Bulle de notification : bordure colorée permanente et un coin carré. */
+export function Notification({ tone, title, message, action, icon, busy, onClose }: NotificationProps) {
+  const { t } = useTranslation();
+  const Icon = icon ?? NOTIFICATION_ICONS[tone];
+
+  return (
+    <div className={`notification ${tone}`} role="status">
+      {busy ? (
+        <Loader2 className="notification-icon spin" size={18} strokeWidth={1.75} />
+      ) : (
+        <Icon className="notification-icon" size={18} strokeWidth={1.75} />
+      )}
+      <div className="notification-body">
+        <strong className="notification-title">{title}</strong>
+        {message && <span className="notification-message">{message}</span>}
+        {action && (
+          <button type="button" className="notification-action" onClick={action.onClick}>
+            {action.label}
+          </button>
+        )}
+      </div>
+      {onClose && (
+        <button
+          type="button"
+          className="notification-close"
+          onClick={onClose}
+          aria-label={t("common.close")}
+          title={t("common.close")}
+        >
+          <X size={14} strokeWidth={1.75} />
+        </button>
+      )}
+    </div>
   );
 }
 

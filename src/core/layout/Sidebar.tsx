@@ -4,6 +4,7 @@ import { visiblePages, type PageDef } from "@/pages/registry";
 import { useSettings } from "@/core/settings/SettingsProvider";
 import { SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN } from "@/core/settings/store";
 import { PanelLeftClose, PanelLeftOpen } from "@/core/ui";
+import { DiagnosticEntry } from "@/pages/diagnostic/DiagnosticEntry";
 import { PlumeMark } from "./PlumeMark";
 
 /** En dessous de cette largeur, les libellés disparaissent et seules les icônes restent. */
@@ -97,6 +98,8 @@ export function Sidebar({ current, onSelect }: Props) {
             {top.map(render)}
           </div>
           <div className="nav-group bottom">
+            <DiagnosticEntry iconOnly={iconOnly} />
+            <div className="nav-separator" role="separator" aria-orientation="horizontal" />
             {bottom.map(render)}
           </div>
         </nav>

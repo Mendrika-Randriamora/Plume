@@ -8,6 +8,7 @@ import {
   FileText,
   GripVertical,
   Info,
+  NumberStepper,
   PageHeader,
   Palette,
   PanelLeftClose,
@@ -19,7 +20,11 @@ import { getCurrentVersion } from "@/core/updater";
 import i18n, { LANGS, type Lang } from "@/core/i18n";
 import { useSettings } from "@/core/settings/SettingsProvider";
 import { resolveDark, FONTS } from "@/core/settings/theme";
-import { DEFAULTS } from "@/core/settings/store";
+import {
+  DEFAULTS,
+  DIAGNOSTIC_COOLDOWN_MAX_HOURS,
+  DIAGNOSTIC_COOLDOWN_MIN_HOURS,
+} from "@/core/settings/store";
 import type { FontKey, IconLibrary, Permissions, Rgb, ThemeMode } from "@/core/settings/store";
 import { orderedPages } from "@/pages/registry";
 import { AboutPage } from "@/pages/about/AboutPage";
@@ -212,7 +217,10 @@ export function SettingsPage() {
   const resetSection = (id: SectionId) => {
     switch (id) {
       case "app":
-        update({ refreshInterval: DEFAULTS.refreshInterval });
+        update({
+          refreshInterval: DEFAULTS.refreshInterval,
+          diagnosticCooldownHours: DEFAULTS.diagnosticCooldownHours,
+        });
         break;
       case "appearance":
         update({
@@ -309,6 +317,22 @@ export function SettingsPage() {
               ))}
             </select>
           </div>
+          <div className="field">
+            <span>
+              {t("settings.app.diagnosticCooldown")}
+              <span className="muted small block">{t("settings.app.diagnosticCooldownHint")}</span>
+            </span>
+            <div className="row gap">
+              <NumberStepper
+                value={s.diagnosticCooldownHours}
+                min={DIAGNOSTIC_COOLDOWN_MIN_HOURS}
+                max={DIAGNOSTIC_COOLDOWN_MAX_HOURS}
+                onChange={(value) => update({ diagnosticCooldownHours: value })}
+                ariaLabel={t("settings.app.diagnosticCooldown")}
+              />
+              <span className="muted">{t("settings.app.diagnosticCooldownUnit")}</span>
+            </div>
+          </div>
         </Card>
       )}
 
@@ -342,13 +366,12 @@ export function SettingsPage() {
           </div>
           <div className="field">
             <span>{t("settings.appearance.fontSize")}</span>
-            <input
-              type="number"
-              className="number-input"
+            <NumberStepper
+              value={s.fontSize}
               min={FONT_SIZE_MIN}
               max={FONT_SIZE_MAX}
-              value={s.fontSize}
-              onChange={(e) => setFontSize(Number(e.target.value))}
+              onChange={setFontSize}
+              ariaLabel={t("settings.appearance.fontSize")}
             />
           </div>
           <div className="field">

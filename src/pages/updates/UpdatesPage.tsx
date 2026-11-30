@@ -1,44 +1,13 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { CheckCircle2, Download, Search, RefreshCw, Button, Card, ConfirmButton, Empty, Notice, PageHeader } from "@/core/ui";
 import { usePermission } from "@/core/settings/SettingsProvider";
 import { AppUpdateCard } from "./components/AppUpdateCard";
-import { applyUpdates, checkUpdates } from "./api";
-import type { UpdateInfo } from "./types";
-
-type Phase = "idle" | "checking" | "ready" | "updating" | "done";
+import { useSystemUpdate } from "./live";
 
 export function UpdatesPage() {
   const { t } = useTranslation();
   const allowed = usePermission("systemChanges");
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [info, setInfo] = useState<UpdateInfo | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const search = async () => {
-    setPhase("checking");
-    setError(null);
-    try {
-      setInfo(await checkUpdates(true));
-      setPhase("ready");
-    } catch (e) {
-      setError((e as Error).message);
-      setPhase("idle");
-    }
-  };
-
-  const update = async () => {
-    setPhase("updating");
-    setError(null);
-    try {
-      await applyUpdates();
-      setInfo({ ...(info as UpdateInfo), items: [] });
-      setPhase("done");
-    } catch (e) {
-      setError((e as Error).message);
-      setPhase("ready");
-    }
-  };
+  const { phase, info, error, search, update } = useSystemUpdate();
 
   const items = info?.items ?? [];
 

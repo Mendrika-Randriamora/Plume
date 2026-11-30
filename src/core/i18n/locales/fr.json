@@ -21,6 +21,8 @@
     "collapseSidebar": "Réduire la barre de navigation",
     "expandSidebar": "Déployer la barre de navigation",
     "back": "Retour",
+    "increase": "Augmenter",
+    "decrease": "Diminuer",
     "celsius": "{{value}} °C",
     "perSecond": "{{value}}/s",
     "cpu": "Processeur",
@@ -48,6 +50,7 @@
     "path_outside_home": "Ce chemin se trouve en dehors de votre dossier personnel.",
     "open_failed": "Impossible d'ouvrir le dossier.",
     "command_failed": "La commande système a échoué.",
+    "dpkg_locked": "Un autre outil utilise le verrou dpkg. Plume attend la fin de cette opération ; réessayez dans quelques instants si l'échec persiste.",
     "pkexec_missing": "pkexec est introuvable : installez le paquet « polkit ».",
     "permission_denied": "Autorisation refusée ou annulée.",
     "unsupported_package_manager": "Ce gestionnaire de paquets n'est pas reconnu.",
@@ -85,9 +88,23 @@
     "porter_scan_failed": "La lecture des ports a échoué.",
     "invalid_title_bar_mode": "Ce mode de barre de titre n'est pas reconnu.",
     "title_bar_write_failed": "Impossible d'enregistrer le mode de barre de titre.",
-    "licenses_unavailable": "Impossible de lire les licences tierces."
+    "licenses_unavailable": "Impossible de lire les licences tierces.",
+    "diagnostic_already_running": "Un relevé est déjà en cours.",
+    "diagnostic_not_running": "Aucun relevé n'est en cours.",
+    "diagnostic_duration_too_short": "La durée minimale d'un relevé est de 10 secondes.",
+    "diagnostic_duration_too_long": "La durée maximale d'un relevé est de 5 minutes.",
+    "diagnostic_storage_unavailable": "Impossible d'accéder au dossier de données de Plume.",
+    "diagnostic_write_failed": "Impossible d'enregistrer le relevé. Vérifiez l'espace disque et les autorisations.",
+    "diagnostic_state_unavailable": "Impossible de lire l'état du diagnostic.",
+    "diagnostic_state_write_failed": "Impossible d'enregistrer l'état du diagnostic.",
+    "diagnostic_internal": "Le relevé a échoué à cause d'une erreur interne.",
+    "diagnostic_cooldown": "Un relevé a déjà été fait récemment.",
+    "diagnostic_cooldown_invalid": "Le délai entre deux diagnostics n'est pas valide."
   },
   "updater": {
+    "notification": {
+      "title": "Mise à jour de Plume disponible"
+    },
     "banner": {
       "available": "Plume {{version}} est disponible. Vous choisissez quand l'installer.",
       "view": "Voir la mise à jour →"
@@ -165,6 +182,49 @@
       "totalRead": "Total lu {{total}}",
       "totalWritten": "Total écrit {{total}}"
     }
+  },
+  "diagnostic": {
+    "title": "Diagnostic",
+    "subtitle": "Enregistrez un relevé de l'état de votre ordinateur.",
+    "intro": "Plume observe votre système pendant la durée choisie, puis enregistre un fichier local. Aucune donnée ne quitte votre machine.",
+    "start": "Lancer",
+    "cancel": "Annuler le relevé",
+    "duration": {
+      "label": "Durée du relevé",
+      "hint": "Entre 10 secondes et 5 minutes.",
+      "seconds": "{{seconds}} s",
+      "minutes": "{{minutes}} min",
+      "minutesSeconds": "{{minutes}} min {{seconds}} s",
+      "hoursMinutes": "{{hours}} h {{minutes}} min"
+    },
+    "progress": {
+      "title": "Relevé en cours",
+      "samples_one": "{{count}} échantillon",
+      "samples_other": "{{count}} échantillons",
+      "elapsed": "{{elapsed}} sur {{duration}}",
+      "remaining": "Temps restant : {{remaining}}",
+      "keepOpen": "Vous pouvez fermer cette fenêtre : le relevé continue en arrière-plan."
+    },
+    "done": {
+      "title": "Relevé enregistré",
+      "text": "Le relevé a été enregistré sur votre ordinateur.",
+      "file": "Fichier",
+      "openFolder": "Ouvrir le dossier",
+      "openFailed": "Impossible d'ouvrir le dossier des relevés."
+    },
+    "cancelled": {
+      "title": "Relevé annulé",
+      "text": "Aucun fichier n'a été enregistré."
+    },
+    "error": {
+      "title": "Le relevé n'a pas pu être terminé",
+      "generic": "Une erreur est survenue pendant le relevé.",
+      "retry": "Réessayer"
+    },
+    "errors": {
+      "cooldown": "Un relevé a déjà été fait récemment. Réessayez dans {{remaining}}."
+    },
+    "bypass": "Délai entre deux diagnostics contourné (mode développement)."
   },
   "processes": {
     "title": "Processus",
@@ -372,6 +432,18 @@
       "idle": "Cliquez sur « Rechercher ». Votre mot de passe sera demandé une seule fois.",
       "checking": "Recherche en cours…",
       "updating": "Mise à jour en cours, ne fermez pas Plume…",
+      "banner": {
+        "checking": "Recherche de mises à jour en cours. Vous pouvez changer de page…",
+        "updating": "Mise à jour du système en cours. Vous pouvez changer de page, Plume continue…",
+        "view": "Voir la progression"
+      },
+      "notification": {
+        "checkingTitle": "Recherche de mises à jour",
+        "updatingTitle": "Mise à jour du système",
+        "doneTitle": "Mises à jour système terminées",
+        "doneText": "Les mises à jour du système ont été installées.",
+        "errorTitle": "Mise à jour système impossible"
+      },
       "done": "Tout est à jour. Un redémarrage peut être utile.",
       "latest": "Tout est à jour."
     },
@@ -625,6 +697,11 @@
       "title": "Dépôts configurés",
       "hint": "{{manager}} · {{distro}}"
     },
+    "search": {
+      "placeholder": "Rechercher un dépôt...",
+      "clear": "Effacer la recherche",
+      "emptyHint": "Aucun dépôt ne correspond à cette recherche."
+    },
     "add": {
       "open": "Nouveau dépôt",
       "title": "Ajouter un dépôt",
@@ -689,6 +766,9 @@
       "refresh": "Fréquence de rafraîchissement",
       "refreshHint": "Intervalle entre deux relevés des données en direct (Accueil, Ressources et Processus).",
       "refreshSeconds": "{{seconds}} s",
+      "diagnosticCooldown": "Délai entre deux diagnostics",
+      "diagnosticCooldownHint": "Temps d'attente avant de pouvoir lancer un nouveau relevé (0 = aucun délai).",
+      "diagnosticCooldownUnit": "h",
       "updatesNote": "Les mises à jour de Plume s'installent depuis la page « Mises à jour »."
     },
     "appearance": {
