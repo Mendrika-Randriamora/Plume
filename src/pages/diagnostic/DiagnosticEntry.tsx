@@ -10,7 +10,7 @@ interface Props {
 
 /**
  * Entrée « Diagnostic » de la barre latérale. Elle reste absente pendant le
- * délai de 5 heures et réapparaît d'elle-même à l'expiration.
+ * délai configuré et réapparaît d'elle-même à l'expiration.
  */
 export function DiagnosticEntry({ iconOnly }: Props) {
   const { t } = useTranslation();

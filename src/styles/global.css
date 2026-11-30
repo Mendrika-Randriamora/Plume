@@ -5,6 +5,9 @@
   /* États de stockage (mémoire, swap, disque). */
   --warn: #bd6f0a;
   --danger: #c23b2e;
+  /* Couleurs des notifications. */
+  --info: #2f6fa8;
+  --success: #2f8f5b;
   --font: system-ui, sans-serif;
   --font-size: 15px;
   /* Coins de l'interface : tous mis à zéro en mode « sans arrondi ». */
@@ -17,7 +20,7 @@
   /* Largeur maximale du contenu d'une page : évite de l'étirer sur grand écran. */
   --page-width: 1000px;
 }
-:root[data-theme="dark"] { --ink: #e8e5de; --warn: #e8a53c; --danger: #f47163; }
+:root[data-theme="dark"] { --ink: #e8e5de; --warn: #e8a53c; --danger: #f47163; --info: #6fb0e8; --success: #5fc98a; }
 :root {
   --bg: var(--base);
   --panel: var(--base);
@@ -323,9 +326,28 @@ label.field { cursor: pointer; }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
+/* Notifications : bulle façon message, bordure colorée permanente et un coin carré. */
+.notification-stack { position: fixed; right: 20px; bottom: 20px; z-index: 1200; display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(100vw - 40px)); pointer-events: none; }
+.notification { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; background: color-mix(in srgb, var(--base) 74%, transparent); backdrop-filter: blur(8px); border: 2px solid var(--tone, var(--line)); border-radius: var(--radius-md) var(--radius-md) 0 var(--radius-md); box-shadow: 0 10px 28px color-mix(in srgb, #000 20%, transparent); animation: notification-in 0.18s ease-out; }
+.notification.info { --tone: var(--info); }
+.notification.success { --tone: var(--success); }
+.notification.warning { --tone: var(--warn); }
+.notification.error { --tone: var(--danger); }
+.notification-icon { flex: none; margin-top: 1px; color: var(--tone); }
+.notification-body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.notification-title { font-weight: 600; }
+.notification-message { color: var(--muted); font-size: 0.9em; overflow-wrap: anywhere; }
+.notification-action { align-self: flex-start; margin-top: 6px; padding: 0; border: 0; background: none; color: var(--tone); font: inherit; font-size: 0.9em; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+.notification-action:hover { opacity: 0.8; }
+.notification-close { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -2px -4px 0 0; padding: 0; border: 0; border-radius: var(--radius-sm); background: none; color: var(--muted); }
+.notification-close:hover { background: var(--hover); color: var(--ink); }
+@keyframes notification-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .notification { animation: none; } }
+
+/* Séparateur de la barre latérale (avant les réglages). */
+.nav-separator { margin: 8px 6px; border-top: 1px solid var(--line); }
+
 /* Mise à jour de l'application */
-.update-banner { border: 0; width: 100%; text-align: left; }
-.update-banner:hover { background: var(--line); }
 .update-notes { white-space: pre-wrap; background: var(--panel); border-radius: var(--radius-sm); padding: 10px 12px; max-height: 220px; overflow-y: auto; }
 .update-action { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 12px; flex-wrap: wrap; }
 

@@ -102,6 +102,9 @@
     "diagnostic_cooldown_invalid": "The delay between diagnostics is not valid."
   },
   "updater": {
+    "notification": {
+      "title": "Plume update available"
+    },
     "banner": {
       "available": "Plume {{version}} is available. Install it whenever you like.",
       "view": "View update →"
@@ -221,7 +224,7 @@
     "errors": {
       "cooldown": "A snapshot was taken recently. Try again in {{remaining}}."
     },
-    "bypass": "5-hour delay bypassed (development mode)."
+    "bypass": "Delay between diagnostics bypassed (development mode)."
   },
   "processes": {
     "title": "Processes",
@@ -433,6 +436,13 @@
         "checking": "Checking for updates. You can switch pages…",
         "updating": "System update in progress. You can switch pages, Plume will keep going…",
         "view": "View progress"
+      },
+      "notification": {
+        "checkingTitle": "Checking for updates",
+        "updatingTitle": "System update",
+        "doneTitle": "System updates finished",
+        "doneText": "The system updates were installed.",
+        "errorTitle": "System update failed"
       },
       "done": "Everything is up to date. A restart may help.",
       "latest": "Everything is up to date."

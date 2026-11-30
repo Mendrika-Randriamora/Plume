@@ -102,6 +102,9 @@
     "diagnostic_cooldown_invalid": "Le délai entre deux diagnostics n'est pas valide."
   },
   "updater": {
+    "notification": {
+      "title": "Mise à jour de Plume disponible"
+    },
     "banner": {
       "available": "Plume {{version}} est disponible. Vous choisissez quand l'installer.",
       "view": "Voir la mise à jour →"
@@ -221,7 +224,7 @@
     "errors": {
       "cooldown": "Un relevé a déjà été fait récemment. Réessayez dans {{remaining}}."
     },
-    "bypass": "Délai de 5 heures contourné (mode développement)."
+    "bypass": "Délai entre deux diagnostics contourné (mode développement)."
   },
   "processes": {
     "title": "Processus",
@@ -433,6 +436,13 @@
         "checking": "Recherche de mises à jour en cours. Vous pouvez changer de page…",
         "updating": "Mise à jour du système en cours. Vous pouvez changer de page, Plume continue…",
         "view": "Voir la progression"
+      },
+      "notification": {
+        "checkingTitle": "Recherche de mises à jour",
+        "updatingTitle": "Mise à jour du système",
+        "doneTitle": "Mises à jour système terminées",
+        "doneText": "Les mises à jour du système ont été installées.",
+        "errorTitle": "Mise à jour système impossible"
       },
       "done": "Tout est à jour. Un redémarrage peut être utile.",
       "latest": "Tout est à jour."

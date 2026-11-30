@@ -15,7 +15,7 @@ export function formatDuration(seconds: number): string {
   return translate("diagnostic.duration.minutesSeconds", { minutes, seconds: secs });
 }
 
-/** Temps restant, avec les heures quand le délai de 5 heures est en cours. */
+/** Temps restant, avec les heures quand le délai configuré est en cours. */
 export function formatRemaining(seconds: number): string {
   const total = Math.max(0, Math.ceil(seconds));
   const totalMinutes = Math.ceil(total / 60);

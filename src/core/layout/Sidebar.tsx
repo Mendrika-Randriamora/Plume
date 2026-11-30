@@ -99,6 +99,7 @@ export function Sidebar({ current, onSelect }: Props) {
           </div>
           <div className="nav-group bottom">
             <DiagnosticEntry iconOnly={iconOnly} />
+            <div className="nav-separator" role="separator" aria-orientation="horizontal" />
             {bottom.map(render)}
           </div>
         </nav>

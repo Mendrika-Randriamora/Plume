@@ -1,14 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { hasKey, translate } from "@/core/i18n";
+import {
+  useNotifications,
+  type NotificationInput,
+} from "@/core/notifications/NotificationProvider";
 import { useSettings } from "@/core/settings/SettingsProvider";
 import {
   cancelDiagnostic,
   DiagnosticCooldownError,
   getDiagnosticState,
+  openDiagnosticsFolder,
   startDiagnostic,
 } from "./api";
-import { formatRemaining } from "./format";
+import { fileName, formatDuration, formatRemaining } from "./format";
 import type {
   DiagnosticCancelled,
   DiagnosticError,
@@ -52,6 +57,22 @@ export function useDiagnostic(): DiagnosticController {
   const cooldownSecs = Math.max(0, Math.round(settings.diagnosticCooldownHours * 3600));
   const cooldownRef = useRef(cooldownSecs);
   cooldownRef.current = cooldownSecs;
+  const { notify, update: updateNotification } = useNotifications();
+  const notificationId = useRef<string | null>(null);
+
+  const showNotification = useCallback(
+    (input: NotificationInput, terminal = false) => {
+      if (notificationId.current) {
+        updateNotification(notificationId.current, input);
+      } else {
+        notificationId.current = notify(input);
+      }
+      // Un résultat final reste affiché, mais le prochain relevé créera une
+      // nouvelle bulle plutôt que de tenter de mettre à jour celle-ci.
+      if (terminal) notificationId.current = null;
+    },
+    [notify, updateNotification],
+  );
 
   const refresh = useCallback(async () => {
     const requestId = ++refreshId.current;
@@ -98,22 +119,66 @@ export function useDiagnostic(): DiagnosticController {
       await add<DiagnosticProgress>("diagnostic-progress", (payload) => {
         setProgress(payload);
         setPhase("running");
+        showNotification({
+          tone: "info",
+          title: translate("diagnostic.progress.title"),
+          message: translate("diagnostic.progress.remaining", {
+            remaining: formatRemaining(Math.max(0, payload.durationSecs - payload.elapsedSecs)),
+          }),
+          busy: true,
+          dismissible: false,
+        });
       });
       await add<DiagnosticFinished>("diagnostic-finished", (payload) => {
         setResult(payload);
         setProgress(null);
         setPhase("finished");
+        showNotification(
+          {
+            tone: "success",
+            title: translate("diagnostic.done.title"),
+            message: fileName(payload.file),
+            action: {
+              label: translate("diagnostic.done.openFolder"),
+              onClick: () => void openDiagnosticsFolder(payload.directory).catch(() => {}),
+            },
+            busy: false,
+            dismissible: true,
+          },
+          true,
+        );
         void refresh();
       });
       await add<DiagnosticError>("diagnostic-error", (payload) => {
-        setError(errorMessage(payload.code));
+        const message = errorMessage(payload.code);
+        setError(message);
         setProgress(null);
         setPhase("error");
+        showNotification(
+          {
+            tone: "error",
+            title: translate("diagnostic.error.title"),
+            message,
+            busy: false,
+            dismissible: true,
+          },
+          true,
+        );
         void refresh();
       });
       await add<DiagnosticCancelled>("diagnostic-cancelled", () => {
         setProgress(null);
         setPhase("cancelled");
+        showNotification(
+          {
+            tone: "warning",
+            title: translate("diagnostic.cancelled.title"),
+            message: translate("diagnostic.cancelled.text"),
+            busy: false,
+            dismissible: true,
+          },
+          true,
+        );
         void refresh();
       });
     })();
@@ -122,7 +187,7 @@ export function useDiagnostic(): DiagnosticController {
       disposed = true;
       for (const unlisten of unlisteners) unlisten();
     };
-  }, [refresh]);
+  }, [refresh, showNotification]);
 
   // Le bouton réapparaît tout seul quand le délai expire, sans redémarrer.
   const cooldownActive = Boolean(
@@ -156,26 +221,45 @@ export function useDiagnostic(): DiagnosticController {
       setResult(null);
       setProgress({ elapsedSecs: 0, durationSecs, sampleCount: 0 });
       setPhase("running");
+      showNotification({
+        tone: "info",
+        title: translate("diagnostic.progress.title"),
+        message: translate("diagnostic.progress.remaining", {
+          remaining: formatDuration(durationSecs),
+        }),
+        busy: true,
+        dismissible: false,
+      });
 
       try {
         await startDiagnostic(durationSecs, cooldownRef.current);
         await refresh();
       } catch (caught) {
-        if (caught instanceof DiagnosticCooldownError) {
-          setError(
-            translate("diagnostic.errors.cooldown", {
-              remaining: formatRemaining(caught.remainingSecs),
-            }),
-          );
-        } else {
-          setError(caught instanceof Error ? caught.message : translate("diagnostic.error.generic"));
-        }
+        const message =
+          caught instanceof DiagnosticCooldownError
+            ? translate("diagnostic.errors.cooldown", {
+                remaining: formatRemaining(caught.remainingSecs),
+              })
+            : caught instanceof Error
+              ? caught.message
+              : translate("diagnostic.error.generic");
+        setError(message);
         setProgress(null);
         setPhase("error");
+        showNotification(
+          {
+            tone: "error",
+            title: translate("diagnostic.error.title"),
+            message,
+            busy: false,
+            dismissible: true,
+          },
+          true,
+        );
         await refresh();
       }
     },
-    [refresh],
+    [refresh, showNotification],
   );
 
   const cancel = useCallback(async () => {
@@ -183,12 +267,23 @@ export function useDiagnostic(): DiagnosticController {
     try {
       await cancelDiagnostic();
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : translate("diagnostic.error.generic"));
+      const message = caught instanceof Error ? caught.message : translate("diagnostic.error.generic");
+      setError(message);
       setPhase("error");
+      showNotification(
+        {
+          tone: "error",
+          title: translate("diagnostic.error.title"),
+          message,
+          busy: false,
+          dismissible: true,
+        },
+        true,
+      );
     } finally {
       setCancelling(false);
     }
-  }, []);
+  }, [showNotification]);
 
   const reset = useCallback(() => {
     setPhase("idle");

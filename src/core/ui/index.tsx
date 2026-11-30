@@ -1,6 +1,6 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { Loader2, Minus, Plus } from "./icons";
+import { CheckCircle2, CircleAlert, Info, Loader2, Minus, Plus, TriangleAlert, X } from "./icons";
 import type { AppIcon } from "./icons";
 
 export {
@@ -144,6 +144,66 @@ export function NumberStepper({ value, min, max, step = 1, onChange, ariaLabel }
       >
         <Plus size={14} strokeWidth={2} />
       </button>
+    </div>
+  );
+}
+
+export type NotificationTone = "info" | "success" | "warning" | "error";
+
+export interface NotificationAction {
+  label: string;
+  onClick: () => void;
+}
+
+export interface NotificationProps {
+  tone: NotificationTone;
+  title: string;
+  message?: string;
+  action?: NotificationAction;
+  icon?: AppIcon;
+  busy?: boolean;
+  onClose?: () => void;
+}
+
+const NOTIFICATION_ICONS: Record<NotificationTone, AppIcon> = {
+  info: Info,
+  success: CheckCircle2,
+  warning: TriangleAlert,
+  error: CircleAlert,
+};
+
+/** Bulle de notification : bordure colorée permanente et un coin carré. */
+export function Notification({ tone, title, message, action, icon, busy, onClose }: NotificationProps) {
+  const { t } = useTranslation();
+  const Icon = icon ?? NOTIFICATION_ICONS[tone];
+
+  return (
+    <div className={`notification ${tone}`} role="status">
+      {busy ? (
+        <Loader2 className="notification-icon spin" size={18} strokeWidth={1.75} />
+      ) : (
+        <Icon className="notification-icon" size={18} strokeWidth={1.75} />
+      )}
+      <div className="notification-body">
+        <strong className="notification-title">{title}</strong>
+        {message && <span className="notification-message">{message}</span>}
+        {action && (
+          <button type="button" className="notification-action" onClick={action.onClick}>
+            {action.label}
+          </button>
+        )}
+      </div>
+      {onClose && (
+        <button
+          type="button"
+          className="notification-close"
+          onClick={onClose}
+          aria-label={t("common.close")}
+          title={t("common.close")}
+        >
+          <X size={14} strokeWidth={1.75} />
+        </button>
+      )}
     </div>
   );
 }
