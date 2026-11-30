@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Package, Plus, Power, PowerOff, RefreshCw, Trash2, Button, Card, ConfirmButton, Empty, Loading, Notice, PageHeader } from "@/core/ui";
+import { Package, Plus, Power, PowerOff, RefreshCw, Trash2, Button, Card, ConfirmButton, Empty, Loading, Notice, PageHeader, Search, X } from "@/core/ui";
 import { usePermission } from "@/core/settings/SettingsProvider";
 import {
   addRepository,
@@ -22,6 +22,7 @@ export function RepositoriesPage() {
   const [busy, setBusy] = useState(false);
   const [acting, setActing] = useState(false);
   const [modal, setModal] = useState<ModalState>(null);
+  const [searchQuery, setSearchQuery] = useState("");
 
   const load = useCallback(async () => {
     setBusy(true);
@@ -99,6 +100,18 @@ export function RepositoriesPage() {
 
   const remove = (repo: Repository) => run(() => removeRepository(repo.id));
 
+  // La recherche filtre sur le nom et l'URL du dépôt, sans requête backend.
+  const filteredRepositories = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase();
+    const repositories = info?.repositories ?? [];
+    if (query === "") return repositories;
+    return repositories.filter(
+      (repo) =>
+        repo.name.toLowerCase().includes(query) ||
+        repo.url.toLowerCase().includes(query),
+    );
+  }, [info, searchQuery]);
+
   const managerLabel =
     info?.manager === "apt"
       ? "APT"
@@ -146,6 +159,28 @@ export function RepositoriesPage() {
       {!allowed && <Notice>{t("common.systemChangesDisabled")}</Notice>}
       {error && <Notice>{error}</Notice>}
 
+      <div className="proc-search">
+        <Search size={15} strokeWidth={1.75} />
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder={t("repositories.search.placeholder")}
+          aria-label={t("repositories.search.placeholder")}
+        />
+        {searchQuery && (
+          <button
+            type="button"
+            className="proc-search-clear"
+            onClick={() => setSearchQuery("")}
+            title={t("repositories.search.clear")}
+            aria-label={t("repositories.search.clear")}
+          >
+            <X size={14} />
+          </button>
+        )}
+      </div>
+
       {!info ? (
         !error && <Loading text={t("repositories.loading")} />
       ) : info.manager === "none" ? (
@@ -155,11 +190,18 @@ export function RepositoriesPage() {
           {info.manager === "pacman" && <Notice>{t("repositories.pacmanHint")}</Notice>}
 
           <Card title={t("repositories.list.title")} hint={managerHint}>
-            {info.repositories.length === 0 ? (
-              <Empty icon={Package} text={t("repositories.empty")} />
+            {filteredRepositories.length === 0 ? (
+              <Empty
+                icon={Package}
+                text={
+                  searchQuery.trim() !== ""
+                    ? t("repositories.search.emptyHint")
+                    : t("repositories.empty")
+                }
+              />
             ) : (
               <ul className="list repo-list">
-                {info.repositories.map((repo) => (
+                {filteredRepositories.map((repo) => (
                   <li key={repo.id} className="repo-row">
                     <div
                       className={`grow repo-main${allowed ? " editable" : ""}`}

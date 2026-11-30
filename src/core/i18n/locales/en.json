@@ -697,6 +697,11 @@
       "title": "Configured repositories",
       "hint": "{{manager}} · {{distro}}"
     },
+    "search": {
+      "placeholder": "Search for a repository...",
+      "clear": "Clear search",
+      "emptyHint": "No repository matches this search."
+    },
     "add": {
       "open": "New repository",
       "title": "Add a repository",

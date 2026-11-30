@@ -697,6 +697,11 @@
       "title": "Dépôts configurés",
       "hint": "{{manager}} · {{distro}}"
     },
+    "search": {
+      "placeholder": "Rechercher un dépôt...",
+      "clear": "Effacer la recherche",
+      "emptyHint": "Aucun dépôt ne correspond à cette recherche."
+    },
     "add": {
       "open": "Nouveau dépôt",
       "title": "Ajouter un dépôt",
