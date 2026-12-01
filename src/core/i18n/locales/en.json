@@ -522,34 +522,19 @@
     },
     "settings": {
       "title": "Watched ports",
-      "hint": "Add or remove the ports shown at the top of the page.",
+      "hint": "Add or remove the ports shown at the top of the page. The displayed name follows the process; a free label disappears when that process stops.",
       "add": "Add",
       "addPlaceholder": "Port",
       "labelPlaceholder": "Label (optional)",
+      "labelHint": "A free label is kept only while the process holding the port is running.",
+      "noProcess": "No process",
       "remove": "Remove port {{port}}",
       "reset": "Restore default ports",
       "empty": "No watched port. Add one to get started.",
       "invalid": "Enter a port number between 1 and 65535.",
       "duplicate": "This port is already watched.",
       "added": "Port {{port}} added.",
-      "removed": "Port {{port}} removed.",
-      "defaultLabel": "Custom"
-    },
-    "services": {
-      "http": "HTTP",
-      "https": "HTTPS",
-      "react": "React / Node",
-      "next": "Next.js",
-      "mysql": "MySQL",
-      "angular": "Angular",
-      "flask": "Flask",
-      "vite": "Vite",
-      "postgres": "PostgreSQL",
-      "redis": "Redis",
-      "django": "Django",
-      "httpAlt": "Alternative HTTP",
-      "phpFpm": "PHP-FPM",
-      "mongodb": "MongoDB"
+      "removed": "Port {{port}} removed."
     },
     "privacy": "Local reading only: no data leaves your machine.",
     "credit": {

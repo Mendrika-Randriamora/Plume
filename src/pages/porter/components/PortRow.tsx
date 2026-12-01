@@ -11,7 +11,8 @@ const STATUS_KEYS = {
 
 interface Props {
   row: WatchedRow;
-  label: string;
+  /** Étiquette libre ou nom du processus qui occupe le port ; null si libre. */
+  label: string | null;
   pinned: boolean;
   allowed: boolean;
   onTogglePin: (port: number) => void;
@@ -38,7 +39,9 @@ export function PortRow({ row, label, pinned, allowed, onTogglePin, onStop }: Pr
       </button>
 
       <span className="porter-port">{row.watched.port}</span>
-      <span className="porter-service ellipsis" title={label}>{label}</span>
+      <span className="porter-service ellipsis" title={label ?? ""}>
+        {label ?? <span className="muted">—</span>}
+      </span>
       <span className={`porter-badge ${row.status}`}>
         <span className={`porter-dot ${row.status}`} />
         {t(STATUS_KEYS[row.status])}

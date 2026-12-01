@@ -522,34 +522,19 @@
     },
     "settings": {
       "title": "Ports surveillés",
-      "hint": "Ajoutez ou retirez les ports affichés en haut de page.",
+      "hint": "Ajoutez ou retirez les ports affichés en haut de page. Le nom affiché suit le processus ; une étiquette libre disparaît à l'arrêt de celui-ci.",
       "add": "Ajouter",
       "addPlaceholder": "Port",
       "labelPlaceholder": "Étiquette (facultatif)",
+      "labelHint": "Une étiquette libre n'est conservée que tant que le processus qui occupe le port tourne.",
+      "noProcess": "Aucun processus",
       "remove": "Retirer le port {{port}}",
       "reset": "Rétablir les ports par défaut",
       "empty": "Aucun port surveillé. Ajoutez un port pour commencer.",
       "invalid": "Entrez un numéro de port entre 1 et 65535.",
       "duplicate": "Ce port est déjà surveillé.",
       "added": "Port {{port}} ajouté.",
-      "removed": "Port {{port}} retiré.",
-      "defaultLabel": "Personnalisé"
-    },
-    "services": {
-      "http": "HTTP",
-      "https": "HTTPS",
-      "react": "React / Node",
-      "next": "Next.js",
-      "mysql": "MySQL",
-      "angular": "Angular",
-      "flask": "Flask",
-      "vite": "Vite",
-      "postgres": "PostgreSQL",
-      "redis": "Redis",
-      "django": "Django",
-      "httpAlt": "HTTP alternatif",
-      "phpFpm": "PHP-FPM",
-      "mongodb": "MongoDB"
+      "removed": "Port {{port}} retiré."
     },
     "privacy": "Lecture locale uniquement : aucune donnée ne quitte votre machine.",
     "credit": {

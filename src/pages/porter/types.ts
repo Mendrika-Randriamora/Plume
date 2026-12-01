@@ -31,8 +31,18 @@ export type PortStatus = "free" | "busy" | "system";
 
 export interface WatchedPort {
   port: number;
-  /** Étiquette personnalisée ; null signifie « utiliser le nom du service courant ». */
+  /** Étiquette libre ; null signifie « utiliser le nom du processus courant ». */
   label: string | null;
+  /**
+   * PID du processus auquel l'étiquette est rattachée. Elle n'est affichée que
+   * tant que ce processus occupe le port, puis elle est effacée.
+   */
+  labelPid: number | null;
+}
+
+export interface PortOwner {
+  pid: number;
+  process: string | null;
 }
 
 export interface PorterConfig {
