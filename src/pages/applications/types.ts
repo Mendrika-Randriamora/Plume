@@ -2,29 +2,12 @@ export type ApplicationSource =
   | "apt"
   | "dnf"
   | "pacman"
+  | "yay"
   | "snap"
   | "flatpak"
   | "manuel"
   | "windows"
   | "store";
-
-export type PackageManager = "apt" | "dnf" | "pacman" | "none";
-
-export type PackageOrigin = "official" | "aur";
-
-export interface PackageManagerInfo {
-  manager: PackageManager;
-  arch: boolean;
-  aur: boolean;
-}
-
-export interface PackageSearchResult {
-  name: string;
-  version: string;
-  description: string;
-  repository: string;
-  origin: PackageOrigin;
-}
 
 export interface Application {
   id: string;

@@ -6,13 +6,12 @@ import { usePermission } from "@/core/settings/SettingsProvider";
 import { refreshApplications, listApplications, searchApplications, uninstallApplication, getApplicationDetails, launchApplication } from "./api";
 import { AppList } from "./components/AppList";
 import { AppDetailsModal } from "./components/AppDetailsModal";
-import { PackageTools } from "./components/PackageTools";
 import type { Application, ApplicationDetails, ApplicationSource } from "./types";
 
 const PAGE_SIZE = 100;
 const SEARCH_DEBOUNCE_MS = 150;
 /** Ordre d'affichage des gestionnaires dans le filtre. */
-const SOURCE_ORDER: ApplicationSource[] = ["apt", "snap", "flatpak", "dnf", "pacman", "windows", "store", "manuel"];
+const SOURCE_ORDER: ApplicationSource[] = ["apt", "snap", "flatpak", "dnf", "pacman", "yay", "windows", "store", "manuel"];
 
 type SourceFilter = "all" | ApplicationSource;
 
@@ -211,8 +210,6 @@ export function ApplicationsPage() {
 
       {!allowed && <Notice>{t("common.systemChangesDisabled")}</Notice>}
       {error && <Notice>{error}</Notice>}
-
-      <PackageTools allowed={allowed} onChanged={() => loadApplications(true)} />
 
       <div className="proc-search">
         <Search size={15} strokeWidth={1.75} />
