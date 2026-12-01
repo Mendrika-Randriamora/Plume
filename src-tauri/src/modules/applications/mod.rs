@@ -2,7 +2,7 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::RwLock;
 
-pub mod packages;
+mod packages;
 
 #[cfg(target_os = "linux")]
 use crate::modules::updates::{apt_root, exec_root, run_root, Manager};
@@ -370,6 +370,14 @@ fn scan_inventory() -> Result<Vec<CachedApplication>, String> {
         .map(|entry| entry.path.clone())
         .collect();
     let owners = find_owners(&owner_paths, manager);
+    // Les paquets absents des dépôts officiels viennent de l'AUR : on les
+    // attribue à yay quand l'outil est disponible, sinon à pacman.
+    let foreign = if manager == Manager::Pacman {
+        packages::foreign_packages()
+    } else {
+        HashSet::new()
+    };
+    let yay = manager == Manager::Pacman && packages::yay_available();
 
     let mut entries: Vec<CachedApplication> = parsed
         .into_iter()
@@ -377,7 +385,12 @@ fn scan_inventory() -> Result<Vec<CachedApplication>, String> {
             if let Some((origin, package_name)) = origin_from_path(&parsed.path, &parsed.entry) {
                 build_cached(parsed, origin, package_name)
             } else if let Some(package_name) = owners.get(&parsed.path) {
-                build_cached(parsed, source.to_string(), package_name.clone())
+                let app_source = if manager == Manager::Pacman {
+                    packages::source_for_package(package_name, &foreign, yay)
+                } else {
+                    source
+                };
+                build_cached(parsed, app_source.to_string(), package_name.clone())
             } else {
                 build_cached(parsed, "manuel".to_string(), String::new())
             }
@@ -485,7 +498,7 @@ fn uninstall_entry(entry: &CachedApplication) -> Result<(), String> {
         "dnf" => {
             run_root(&["dnf", "remove", "-y", package])?;
         }
-        "pacman" => {
+        "pacman" | "yay" => {
             run_root(&["pacman", "-Rns", "--noconfirm", package])?;
         }
         "flatpak" => {
@@ -1728,7 +1741,9 @@ struct PackageMeta {
 fn enrich_entries(entries: &mut [CachedApplication]) {
     let needs_apt = entries.iter().any(|entry| entry.app.source == "apt");
     let needs_dnf = entries.iter().any(|entry| entry.app.source == "dnf");
-    let needs_pacman = entries.iter().any(|entry| entry.app.source == "pacman");
+    let needs_pacman = entries
+        .iter()
+        .any(|entry| entry.app.source == "pacman" || entry.app.source == "yay");
     let needs_flatpak = entries.iter().any(|entry| entry.app.source == "flatpak");
     let needs_snap = entries.iter().any(|entry| entry.app.source == "snap");
 
@@ -1762,7 +1777,7 @@ fn enrich_entries(entries: &mut [CachedApplication]) {
         let meta = match entry.app.source.as_str() {
             "apt" => apt.get(&entry.app.package_name),
             "dnf" => dnf.get(&entry.app.package_name),
-            "pacman" => pacman.get(&entry.app.package_name),
+            "pacman" | "yay" => pacman.get(&entry.app.package_name),
             "flatpak" => flatpak.get(&entry.app.package_name),
             "snap" => snap.get(&entry.app.package_name),
             _ => None,
