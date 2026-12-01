@@ -2,8 +2,10 @@ use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::RwLock;
 
+pub mod packages;
+
 #[cfg(target_os = "linux")]
-use crate::modules::updates::{apt_root, detect, exec_root, run_root, Manager};
+use crate::modules::updates::{apt_root, exec_root, run_root, Manager};
 #[cfg(target_os = "linux")]
 use crate::shared::blocking;
 #[cfg(target_os = "windows")]
@@ -359,7 +361,7 @@ fn scan_inventory() -> Result<Vec<CachedApplication>, String> {
     let dirs = application_dirs();
     let desktops = current_desktops();
     let parsed = load_visible_entries(&dirs, &desktops);
-    let manager = detect();
+    let manager = packages::detect_application_manager();
     let source = manager_source(manager);
 
     let owner_paths: Vec<PathBuf> = parsed
@@ -484,7 +486,7 @@ fn uninstall_entry(entry: &CachedApplication) -> Result<(), String> {
             run_root(&["dnf", "remove", "-y", package])?;
         }
         "pacman" => {
-            run_root(&["pacman", "-Rs", "--noconfirm", package])?;
+            run_root(&["pacman", "-Rns", "--noconfirm", package])?;
         }
         "flatpak" => {
             run_root(&["flatpak", "uninstall", "-y", package])?;

@@ -10,7 +10,7 @@ export const DEFAULT_WATCHED_PORTS: readonly number[] = [
 const KEY = "plume.porter.v1";
 
 const defaultWatched = (): WatchedPort[] =>
-  DEFAULT_WATCHED_PORTS.map((port) => ({ port, label: null }));
+  DEFAULT_WATCHED_PORTS.map((port) => ({ port, label: null, labelPid: null }));
 
 const validPort = (value: unknown): value is number =>
   typeof value === "number" && Number.isInteger(value) && value >= 1 && value <= 65535;
@@ -19,7 +19,8 @@ const fallback = (): PorterConfig => ({
   watched: defaultWatched(),
   pinned: [],
   includeOutgoing: false,
-  filters: { free: true, busy: true, system: true },
+  // Par défaut, seuls les ports occupés sont affichés.
+  filters: { free: false, busy: true, system: true },
 });
 
 /** Relit la configuration de la page, en ignorant les entrées invalides. */
@@ -31,14 +32,22 @@ export function loadConfig(): PorterConfig {
     const parsed = JSON.parse(raw) as Partial<PorterConfig> | null;
     if (!parsed || typeof parsed !== "object") return fallback();
 
-    const watched = Array.isArray(parsed.watched)
-      ? parsed.watched.reduce<WatchedPort[]>((result, item) => {
+    const rawWatched = Array.isArray(parsed.watched) ? parsed.watched : null;
+    const watched = rawWatched
+      ? rawWatched.reduce<WatchedPort[]>((result, item) => {
           if (!item || typeof item !== "object") return result;
           const port = (item as { port?: unknown }).port;
           if (!validPort(port) || result.some((entry) => entry.port === port)) return result;
           const rawLabel = (item as { label?: unknown }).label;
           const label = typeof rawLabel === "string" && rawLabel.trim() ? rawLabel : null;
-          result.push({ port, label });
+          // Les anciennes étiquettes n'étaient liées à aucun processus : on les
+          // ignore pour respecter la règle « l'étiquette meurt avec le processus ».
+          const rawPid = (item as { labelPid?: unknown }).labelPid;
+          const labelPid =
+            label && typeof rawPid === "number" && Number.isInteger(rawPid) && rawPid > 0
+              ? rawPid
+              : null;
+          result.push({ port, label: labelPid !== null ? label : null, labelPid });
           return result;
         }, [])
       : defaultWatched();
@@ -51,6 +60,14 @@ export function loadConfig(): PorterConfig {
           .slice(0, MAX_PINNED)
       : [];
 
+    // Ancien format : aucune entrée ne connaît encore `labelPid`. On applique
+    // alors une fois les nouveaux filtres par défaut (ports occupés seulement).
+    const legacy =
+      rawWatched !== null &&
+      rawWatched.every(
+        (item) => !item || typeof item !== "object" || !("labelPid" in item),
+      );
+
     const filters =
       parsed.filters && typeof parsed.filters === "object" ? parsed.filters : {};
     const enabled = (key: PortStatus) =>
@@ -60,7 +77,11 @@ export function loadConfig(): PorterConfig {
       watched,
       pinned,
       includeOutgoing: parsed.includeOutgoing === true,
-      filters: { free: enabled("free"), busy: enabled("busy"), system: enabled("system") },
+      filters: {
+        free: legacy ? false : enabled("free"),
+        busy: enabled("busy"),
+        system: enabled("system"),
+      },
     };
   } catch {
     return fallback();

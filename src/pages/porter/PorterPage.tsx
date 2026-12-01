@@ -17,7 +17,6 @@ import { usePolling } from "@/core/live";
 import { usePermission, useSettings } from "@/core/settings/SettingsProvider";
 import { listPorts, stopPortProcess } from "./api";
 import { DEFAULT_WATCHED_PORTS, loadConfig, MAX_PINNED, saveConfig } from "./storage";
-import { serviceKey } from "./services";
 import { Plug } from "./icons";
 import { PortRow } from "./components/PortRow";
 import { OtherPorts } from "./components/OtherPorts";
@@ -26,6 +25,7 @@ import { WatchedPortsDialog } from "./components/WatchedPortsDialog";
 import { Credit } from "./components/Credit";
 import type {
   PortEntry,
+  PortOwner,
   PortStatus,
   PorterConfig,
   StopTarget,
@@ -46,6 +46,21 @@ const STATS_KEYS = {
   busy: "porter.stats.busy",
   system: "porter.stats.system",
 } as const;
+
+/**
+ * Nom affiché dans la colonne Service.
+ *
+ * Le nom du processus qui occupe le port prime toujours. Une étiquette libre
+ * n'est visible que tant que le processus auquel elle a été rattachée tourne ;
+ * elle disparaît ensuite.
+ */
+function displayLabel(watched: WatchedPort, row: WatchedRow | null): string | null {
+  const owner = row?.representative ?? null;
+  if (watched.label && watched.labelPid !== null && owner?.pid === watched.labelPid) {
+    return watched.label;
+  }
+  return owner?.process ?? null;
+}
 
 interface NoticeState {
   kind: "success" | "error" | "info";
@@ -149,10 +164,13 @@ export function PorterPage() {
   const search = query.trim().toLowerCase();
 
   const matches = useCallback(
-    (port: number, status: PortStatus, process: string | null) => {
+    (port: number, status: PortStatus, ...terms: (string | null)[]) => {
       if (!config.filters[status]) return false;
       if (!search) return true;
-      return String(port).includes(search) || (process ?? "").toLowerCase().includes(search);
+      return (
+        String(port).includes(search) ||
+        terms.some((term) => (term ?? "").toLowerCase().includes(search))
+      );
     },
     [config.filters, search],
   );
@@ -180,9 +198,46 @@ export function PorterPage() {
     });
   }, [entries, config.watched]);
 
+  /** Processus qui tient actuellement chaque port surveillé. */
+  const owners = useMemo(() => {
+    const map = new Map<number, PortOwner>();
+    for (const row of watchedRows) {
+      const owner = row.representative;
+      if (owner?.pid !== null && owner?.pid !== undefined) {
+        map.set(row.watched.port, { pid: owner.pid, process: owner.process });
+      }
+    }
+    return map;
+  }, [watchedRows]);
+
+  // Une étiquette libre est rattachée à un PID : dès que ce processus libère le
+  // port, l'étiquette est effacée au lieu de survivre à son propriétaire.
+  useEffect(() => {
+    if (!entries) return;
+    const live = new Set<string>();
+    for (const entry of entries) {
+      if (entry.listening && entry.pid !== null) live.add(`${entry.port}:${entry.pid}`);
+    }
+    setConfig((current) => {
+      let changed = false;
+      const watched = current.watched.map((item) => {
+        if (!item.label || item.labelPid === null) return item;
+        if (live.has(`${item.port}:${item.labelPid}`)) return item;
+        changed = true;
+        return { ...item, label: null, labelPid: null };
+      });
+      return changed ? { ...current, watched } : current;
+    });
+  }, [entries]);
+
   const visibleRows = useMemo(() => {
     const rows = watchedRows.filter((row) =>
-      matches(row.watched.port, row.status, row.representative?.process ?? null),
+      matches(
+        row.watched.port,
+        row.status,
+        row.representative?.process ?? null,
+        displayLabel(row.watched, row),
+      ),
     );
     const pinnedSet = new Set(config.pinned);
     const pinned = config.pinned
@@ -225,12 +280,6 @@ export function PorterPage() {
           a.address.localeCompare(b.address),
       );
   }, [entries, watchedPorts, config.includeOutgoing, matches]);
-
-  const labelFor = (watched: WatchedPort) => {
-    if (watched.label) return watched.label;
-    const key = serviceKey(watched.port);
-    return key ? t(key) : t("porter.settings.defaultLabel");
-  };
 
   const toggleFilter = (key: PortStatus) => {
     setConfig((current) => ({
@@ -278,7 +327,15 @@ export function PorterPage() {
 
   const addWatched = (port: number, label: string | null) => {
     if (config.watched.some((item) => item.port === port)) return false;
-    setConfig((current) => ({ ...current, watched: [...current.watched, { port, label }] }));
+    // Sans processus propriétaire, une étiquette n'aurait aucune durée de vie :
+    // on l'ignore et la colonne Service affichera simplement le processus.
+    const owner = owners.get(port) ?? null;
+    const text = label && label.trim() && owner ? label : null;
+    const labelPid = text && owner ? owner.pid : null;
+    setConfig((current) => ({
+      ...current,
+      watched: [...current.watched, { port, label: text, labelPid }],
+    }));
     setNotice({ kind: "success", text: t("porter.settings.added", { port }) });
     return true;
   };
@@ -294,10 +351,13 @@ export function PorterPage() {
   };
 
   const setWatchedLabel = (port: number, label: string | null) => {
+    const owner = owners.get(port) ?? null;
+    const text = label && label.trim() && owner ? label : null;
+    const labelPid = text && owner ? owner.pid : null;
     setConfig((current) => ({
       ...current,
       watched: current.watched.map((item) =>
-        item.port === port ? { ...item, label: label && label.trim() ? label : null } : item,
+        item.port === port ? { ...item, label: text, labelPid } : item,
       ),
     }));
   };
@@ -305,7 +365,11 @@ export function PorterPage() {
   const resetWatched = () => {
     setConfig((current) => ({
       ...current,
-      watched: DEFAULT_WATCHED_PORTS.map((port) => ({ port, label: null })),
+      watched: DEFAULT_WATCHED_PORTS.map((port) => ({
+        port,
+        label: null,
+        labelPid: null,
+      })),
       pinned: current.pinned.filter((port) => DEFAULT_WATCHED_PORTS.includes(port)),
     }));
     setUndoPin(null);
@@ -516,7 +580,7 @@ export function PorterPage() {
                 <PortRow
                   key={row.watched.port}
                   row={row}
-                  label={labelFor(row.watched)}
+                  label={displayLabel(row.watched, row)}
                   pinned={config.pinned.includes(row.watched.port)}
                   allowed={allowed}
                   onTogglePin={togglePin}
@@ -545,6 +609,7 @@ export function PorterPage() {
       {settingsOpen && (
         <WatchedPortsDialog
           watched={config.watched}
+          owners={owners}
           onAdd={addWatched}
           onRemove={removeWatched}
           onLabel={setWatchedLabel}

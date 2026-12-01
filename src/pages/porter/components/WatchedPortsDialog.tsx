@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, Plus, RotateCcw, Trash2, X } from "@/core/ui";
-import { serviceKey } from "../services";
-import type { WatchedPort } from "../types";
+import type { PortOwner, WatchedPort } from "../types";
 
 interface Props {
   watched: WatchedPort[];
+  owners: Map<number, PortOwner>;
   onAdd: (port: number, label: string | null) => boolean;
   onRemove: (port: number) => void;
   onLabel: (port: number, label: string | null) => void;
@@ -13,9 +13,15 @@ interface Props {
   onClose: () => void;
 }
 
-/** Réglages de la page : liste des ports surveillés et de leurs étiquettes. */
+/**
+ * Réglages de la page : liste des ports surveillés et de leurs étiquettes.
+ *
+ * Une étiquette libre est liée au processus qui occupe le port au moment de sa
+ * saisie ; elle disparaît donc avec lui. Sans processus, la saisie est inutile.
+ */
 export function WatchedPortsDialog({
   watched,
+  owners,
   onAdd,
   onRemove,
   onLabel,
@@ -27,10 +33,14 @@ export function WatchedPortsDialog({
   const [label, setLabel] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const defaultLabel = (item: WatchedPort) => {
-    const key = serviceKey(item.port);
-    return key ? t(key) : t("porter.settings.defaultLabel");
-  };
+  const portValue = Number(port);
+  const addOwner =
+    Number.isInteger(portValue) && portValue >= 1 && portValue <= 65535
+      ? owners.get(portValue) ?? null
+      : null;
+
+  const processName = (owner: PortOwner | null) =>
+    owner ? owner.process ?? t("porter.process.unknown") : null;
 
   const add = () => {
     const value = Number(port);
@@ -92,13 +102,16 @@ export function WatchedPortsDialog({
               type="text"
               value={label}
               onChange={(event) => setLabel(event.target.value)}
-              placeholder={t("porter.settings.labelPlaceholder")}
+              placeholder={processName(addOwner) ?? t("porter.settings.noProcess")}
               aria-label={t("porter.settings.labelPlaceholder")}
+              disabled={!addOwner}
             />
             <Button type="submit" icon={Plus}>
               {t("porter.settings.add")}
             </Button>
           </form>
+
+          <p className="muted small">{t("porter.settings.labelHint")}</p>
 
           {error && <p className="error small">{error}</p>}
 
@@ -106,29 +119,33 @@ export function WatchedPortsDialog({
             <p className="muted small">{t("porter.settings.empty")}</p>
           ) : (
             <ul className="list porter-watched-list">
-              {watched.map((item) => (
-                <li key={item.port} className="porter-watched-row">
-                  <span className="porter-port">{item.port}</span>
-                  <input
-                    className="text-input"
-                    type="text"
-                    value={item.label ?? ""}
-                    placeholder={defaultLabel(item)}
-                    onChange={(event) =>
-                      onLabel(item.port, event.target.value.trim() ? event.target.value : null)
-                    }
-                    aria-label={t("porter.settings.labelPlaceholder")}
-                  />
-                  <Button
-                    variant="ghost"
-                    icon={Trash2}
-                    className="icon-btn"
-                    onClick={() => onRemove(item.port)}
-                    aria-label={t("porter.settings.remove", { port: item.port })}
-                    title={t("porter.settings.remove", { port: item.port })}
-                  />
-                </li>
-              ))}
+              {watched.map((item) => {
+                const owner = owners.get(item.port) ?? null;
+                return (
+                  <li key={item.port} className="porter-watched-row">
+                    <span className="porter-port">{item.port}</span>
+                    <input
+                      className="text-input"
+                      type="text"
+                      value={item.label ?? ""}
+                      placeholder={processName(owner) ?? t("porter.settings.noProcess")}
+                      onChange={(event) =>
+                        onLabel(item.port, event.target.value.trim() ? event.target.value : null)
+                      }
+                      aria-label={t("porter.settings.labelPlaceholder")}
+                      disabled={!owner}
+                    />
+                    <Button
+                      variant="ghost"
+                      icon={Trash2}
+                      className="icon-btn"
+                      onClick={() => onRemove(item.port)}
+                      aria-label={t("porter.settings.remove", { port: item.port })}
+                      title={t("porter.settings.remove", { port: item.port })}
+                    />
+                  </li>
+                );
+              })}
             </ul>
           )}
 

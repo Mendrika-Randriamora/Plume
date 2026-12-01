@@ -2746,7 +2746,7 @@ dependencies = [
 
 [[package]]
 name = "plume"
-version = "0.8.1"
+version = "0.8.2"
 dependencies = [
  "chrono",
  "dirs 5.0.1",
