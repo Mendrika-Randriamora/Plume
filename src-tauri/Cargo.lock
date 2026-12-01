@@ -2748,6 +2748,7 @@ dependencies = [
 name = "plume"
 version = "0.7.3"
 dependencies = [
+ "chrono",
  "dirs 5.0.1",
  "gio",
  "serde",

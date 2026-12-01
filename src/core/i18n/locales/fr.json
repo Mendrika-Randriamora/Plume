@@ -99,7 +99,10 @@
     "diagnostic_state_write_failed": "Impossible d'enregistrer l'état du diagnostic.",
     "diagnostic_internal": "Le relevé a échoué à cause d'une erreur interne.",
     "diagnostic_cooldown": "Un relevé a déjà été fait récemment.",
-    "diagnostic_cooldown_invalid": "Le délai entre deux diagnostics n'est pas valide."
+    "diagnostic_cooldown_invalid": "Le délai entre deux diagnostics n'est pas valide.",
+    "diagnostic_read_failed": "Impossible de relire le fichier du relevé.",
+    "diagnostic_invalid_file": "Ce fichier ne fait pas partie des relevés de Plume.",
+    "diagnostic_open_failed": "Impossible d'ouvrir le fichier du relevé."
   },
   "updater": {
     "notification": {
@@ -224,7 +227,138 @@
     "errors": {
       "cooldown": "Un relevé a déjà été fait récemment. Réessayez dans {{remaining}}."
     },
-    "bypass": "Délai entre deux diagnostics contourné (mode développement)."
+    "bypass": "Délai entre deux diagnostics contourné (mode développement).",
+    "loading": "Chargement du diagnostic…",
+    "launch": {
+      "title": "Lancer un relevé",
+      "hint": "Plume observe votre système puis analyse le résultat automatiquement."
+    },
+    "report": {
+      "subtitle": "Analyse automatique du relevé, effectuée localement sur votre machine.",
+      "score": "Santé",
+      "status": {
+        "good": {
+          "label": "Tout va bien",
+          "hint": "Le relevé ne montre aucun signe préoccupant."
+        },
+        "watch": {
+          "label": "À surveiller",
+          "hint": "Quelques points méritent votre attention, sans urgence."
+        },
+        "critical": {
+          "label": "Action recommandée",
+          "hint": "Le relevé montre un point qui peut dégrader les performances ou la stabilité."
+        }
+      },
+      "severity": {
+        "info": "Normal",
+        "warning": "À surveiller",
+        "critical": "Critique"
+      },
+      "actions": {
+        "title": "Actions à prendre",
+        "hint": "Les points qui demandent une intervention ou une vérification.",
+        "empty": "Aucune action urgente : votre système semble en bonne santé.",
+        "advice": "Conseil :"
+      },
+      "watch": {
+        "title": "Données à surveiller",
+        "hint": "Les mesures clés du relevé, comparées à des seuils usuels."
+      },
+      "advice": {
+        "title": "Conseils",
+        "good": "Continuez à surveiller régulièrement l'espace disque et les températures, surtout pendant les tâches lourdes.",
+        "general": "Refaites un relevé après avoir fermé les applications inutiles pour comparer l'évolution.",
+        "memory": "Fermez les applications et les onglets dont vous n'avez pas besoin, puis vérifiez les applications qui démarrent automatiquement.",
+        "swap": "Un espace d'échange très utilisé indique un manque de mémoire vive. Fermez des applications ou envisagez d'ajouter de la RAM.",
+        "disk": "Libérez de l'espace avec la page Nettoyage et déplacez les fichiers volumineux vers un autre disque.",
+        "temperature": "Vérifiez la ventilation, dépoussiérez les aérations et évitez de poser l'ordinateur sur une surface molle.",
+        "cpu": "Identifiez l'application qui sollicite le processeur dans la page Processus et fermez-la si elle n'est pas nécessaire.",
+        "logs": "Consultez les journaux système pour comprendre les services en échec avant qu'ils n'affectent d'autres applications."
+      },
+      "metrics": {
+        "cpuAvg": "Processeur (moyenne)",
+        "cpuPeak": "Processeur (pic)",
+        "ramPeak": "Mémoire (pic)",
+        "swapPeak": "Espace d'échange (pic)",
+        "diskPeak": "Disque le plus rempli",
+        "temperaturePeak": "Température la plus haute",
+        "failedUnits": "Services en échec",
+        "journalErrors": "Erreurs récentes du journal"
+      },
+      "findings": {
+        "cpu_high": {
+          "title": "Processeur très sollicité",
+          "detail": "Le processeur a atteint {{value}} pendant le relevé.",
+          "action": "Repérez l'application responsable dans la page Processus et fermez-la si elle n'est pas indispensable."
+        },
+        "cpu_load": {
+          "title": "Processeur chargé en continu",
+          "detail": "Le processeur a tourné en moyenne à {{value}} pendant le relevé.",
+          "action": "Fermez les applications inutilisées et vérifiez les tâches de fond lancées au démarrage."
+        },
+        "ram_high": {
+          "title": "Mémoire presque saturée",
+          "detail": "La mémoire vive a atteint {{value}} de son utilisation.",
+          "action": "Fermez les applications gourmandes et redémarrez celles qui consomment beaucoup de mémoire."
+        },
+        "swap_high": {
+          "title": "Espace d'échange très utilisé",
+          "detail": "L'espace d'échange a atteint {{value}} de son utilisation.",
+          "action": "Libérez de la mémoire vive : l'utilisation du swap ralentit fortement le système."
+        },
+        "disk_high": {
+          "title": "Disque presque plein",
+          "detail": "Le disque monté sur {{target}} est rempli à {{value}}.",
+          "action": "Supprimez les fichiers inutiles avec la page Nettoyage et déplacez les données volumineuses."
+        },
+        "temperature_high": {
+          "title": "Température élevée",
+          "detail": "Le capteur « {{target}} » a atteint {{value}}.",
+          "action": "Vérifiez la ventilation et évitez les tâches lourdes tant que la température reste haute."
+        },
+        "failed_units": {
+          "title": "Services système en échec",
+          "detail": "{{value}} service(s) système sont en échec.",
+          "action": "Ouvrez un terminal et lancez « systemctl --failed » pour identifier le service concerné."
+        },
+        "journal_errors": {
+          "title": "Nombreuses erreurs dans le journal",
+          "detail": "Le journal système contient {{value}} erreurs récentes.",
+          "action": "Consultez les journaux avec « journalctl -p err » pour repérer l'origine des erreurs."
+        },
+        "app_cpu": {
+          "title": "Application gourmande en processeur",
+          "detail": "{{target}} a utilisé {{value}} de la capacité totale du processeur.",
+          "action": "Fermez cette application si vous ne l'utilisez pas, ou vérifiez ses réglages."
+        },
+        "app_memory": {
+          "title": "Application gourmande en mémoire",
+          "detail": "{{target}} a utilisé {{value}} de la mémoire vive.",
+          "action": "Redémarrez cette application ou fermez-la lorsque vous ne l'utilisez plus."
+        }
+      },
+      "applications": {
+        "cpu": "Applications les plus gourmandes en CPU",
+        "memory": "Applications les plus gourmandes en mémoire",
+        "processes_one": "{{count}} processus",
+        "processes_other": "{{count}} processus",
+        "empty": "Aucune application dominante détectée."
+      },
+      "file": {
+        "title": "Fichier généré",
+        "name": "Nom du fichier",
+        "startedAt": "Début du relevé",
+        "duration": "Durée",
+        "samples": "Échantillons",
+        "open": "Ouvrir le fichier",
+        "openFailed": "Impossible d'ouvrir le fichier du relevé."
+      },
+      "viewLast": "Voir le dernier relevé",
+      "new": "Nouveau relevé",
+      "next": "Prochain relevé possible dans {{remaining}}.",
+      "loadFailed": "Impossible de lire le résumé du relevé."
+    }
   },
   "processes": {
     "title": "Processus",

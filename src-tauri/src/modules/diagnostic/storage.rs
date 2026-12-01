@@ -38,12 +38,19 @@ pub fn now_secs() -> u64 {
 }
 
 /// Identifiant trié chronologiquement, utilisable comme nom de fichier.
+/// L'horodatage correspond au lancement du relevé, en heure locale.
 pub fn new_id() -> String {
-    let millis = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_millis())
-        .unwrap_or(0);
-    format!("diag-{millis}")
+    let now = chrono::Local::now();
+
+    // Les deux-points sont valides sous Linux et macOS, mais interdits dans un
+    // nom de fichier Windows : on les remplace pour que le relevé s'écrive
+    // aussi sur les autres systèmes.
+    #[cfg(windows)]
+    let stamp = now.format("%Y-%m-%dT%H-%M-%S").to_string();
+    #[cfg(not(windows))]
+    let stamp = now.format("%Y-%m-%dT%H:%M:%S").to_string();
+
+    format!("diag-{stamp}")
 }
 
 /// Lit l'état persistant. Un fichier absent ou illisible équivaut à « aucun
@@ -142,24 +149,24 @@ fn prune(dir: &Path) {
         return;
     };
 
-    let mut files: Vec<(u64, PathBuf)> = entries
+    // Le nom contient un horodatage ISO : l'ordre alphabétique décroissant est
+    // aussi l'ordre chronologique, sans devoir analyser la date.
+    let mut files: Vec<(String, PathBuf)> = entries
         .flatten()
         .filter_map(|entry| {
             let path = entry.path();
             if !path.is_file() {
                 return None;
             }
-            let name = path.file_name()?.to_str()?;
-            let timestamp = name
-                .strip_prefix("diag-")?
-                .strip_suffix(".json")?
-                .parse::<u64>()
-                .ok()?;
-            Some((timestamp, path))
+            let name = path.file_name()?.to_str()?.to_string();
+            if !name.starts_with("diag-") || !name.ends_with(".json") {
+                return None;
+            }
+            Some((name, path))
         })
         .collect();
 
-    files.sort_by_key(|left| std::cmp::Reverse(left.0));
+    files.sort_by(|left, right| right.0.cmp(&left.0));
 
     for (_, path) in files.into_iter().skip(KEEP_DIAGNOSTICS) {
         if let Err(error) = fs::remove_file(&path) {

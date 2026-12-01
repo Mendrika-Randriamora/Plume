@@ -1,4 +1,4 @@
-import { translate } from "@/core/i18n";
+import i18n, { translate } from "@/core/i18n";
 
 /** Durée courte lisible : « 45 s », « 2 min », « 1 min 30 s ». */
 export function formatDuration(seconds: number): string {
@@ -31,4 +31,12 @@ export function formatRemaining(seconds: number): string {
 /** Nom du fichier, sans son dossier. */
 export function fileName(path: string): string {
   return path.split(/[\\/]/).pop() || path;
+}
+
+/** Date et heure locales du relevé, dans la langue courante. */
+export function formatMoment(unixSecs: number): string {
+  return new Intl.DateTimeFormat(i18n.language, {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(new Date(unixSecs * 1000));
 }

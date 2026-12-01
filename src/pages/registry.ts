@@ -12,6 +12,7 @@ import { page as settings } from "./settings";
 import { page as applications } from "./applications";
 import { page as startup } from "./startup";
 import { page as config } from "./config";
+import { page as diagnostic } from "./diagnostic";
 
 /** Clés de titre utilisées à la fois par la barre latérale et les en-têtes de page. */
 export type PageTitleKey =
@@ -26,7 +27,8 @@ export type PageTitleKey =
   | "startup.title"
   | "config.title"
   | "repositories.title"
-  | "settings.title";
+  | "settings.title"
+  | "diagnostic.title";
 
 export type PagePlatform = "linux" | "windows" | "macos";
 
@@ -38,12 +40,14 @@ export interface PageDef {
   position?: "top" | "bottom";
   /** Page toujours accessible, même si elle a été masquée dans les réglages. */
   locked?: boolean;
+  /** Page hors navigation : accessible par un lien dédié, jamais listée ni personnalisable. */
+  hiddenFromList?: boolean;
   /** Système exclusif de la page, affiché comme badge dans les réglages de la barre latérale. */
   platform?: PagePlatform;
 }
 
 /** Pour ajouter une page : créer un dossier dans src/pages avec un index.ts exportant `page`, puis l'ajouter ici. */
-export const pages: PageDef[] = [home, resources, processes, porter, updates, clean, disk, applications, startup, config, repositories, settings];
+export const pages: PageDef[] = [home, resources, processes, porter, updates, clean, disk, applications, startup, config, repositories, settings, diagnostic];
 
 /**
  * Pages dans l'ordre choisi par l'utilisateur. Les identifiants inconnus sont
@@ -51,7 +55,8 @@ export const pages: PageDef[] = [home, resources, processes, porter, updates, cl
  * à la fin : un ajout au registre n'écrase donc pas les préférences existantes.
  */
 export function orderedPages(order: readonly string[]): PageDef[] {
-  const byId = new Map(pages.map((p) => [p.id, p]));
+  const listed = pages.filter((p) => !p.hiddenFromList);
+  const byId = new Map(listed.map((p) => [p.id, p]));
   const seen = new Set<string>();
   const result: PageDef[] = [];
 
@@ -62,7 +67,7 @@ export function orderedPages(order: readonly string[]): PageDef[] {
     result.push(page);
   }
 
-  for (const page of pages) {
+  for (const page of listed) {
     if (!seen.has(page.id)) result.push(page);
   }
 
