@@ -11,6 +11,7 @@ import {
   DiagnosticCooldownError,
   getDiagnosticState,
   openDiagnosticsFolder,
+  readDiagnosticReport,
   startDiagnostic,
 } from "./api";
 import { fileName, formatDuration, formatRemaining } from "./format";
@@ -19,6 +20,7 @@ import type {
   DiagnosticError,
   DiagnosticFinished,
   DiagnosticProgress,
+  DiagnosticReport,
   DiagnosticState,
 } from "./types";
 
@@ -28,13 +30,16 @@ export interface DiagnosticController {
   state: DiagnosticState | null;
   progress: DiagnosticProgress | null;
   result: DiagnosticFinished | null;
+  report: DiagnosticReport | null;
   error: string | null;
   phase: DiagnosticPhase;
   loading: boolean;
+  reportLoading: boolean;
   cancelling: boolean;
   start: (durationSecs: number) => Promise<void>;
   cancel: () => Promise<void>;
   reset: () => void;
+  loadReport: (file: string) => Promise<void>;
 }
 
 function errorMessage(code: string): string {
@@ -42,14 +47,16 @@ function errorMessage(code: string): string {
   return hasKey(key) ? translate(key) : translate("diagnostic.error.generic");
 }
 
-/** État, progression et actions du diagnostic, partagés par le bouton et la modale. */
-export function useDiagnostic(): DiagnosticController {
+/** État, progression et actions du diagnostic, partagés par le bouton et la page. */
+export function useDiagnosticController(): DiagnosticController {
   const [state, setState] = useState<DiagnosticState | null>(null);
   const [progress, setProgress] = useState<DiagnosticProgress | null>(null);
   const [result, setResult] = useState<DiagnosticFinished | null>(null);
+  const [report, setReport] = useState<DiagnosticReport | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [phase, setPhase] = useState<DiagnosticPhase>("idle");
   const [loading, setLoading] = useState(true);
+  const [reportLoading, setReportLoading] = useState(false);
   const [cancelling, setCancelling] = useState(false);
   const alive = useRef(true);
   const refreshId = useRef(0);
@@ -131,6 +138,7 @@ export function useDiagnostic(): DiagnosticController {
       });
       await add<DiagnosticFinished>("diagnostic-finished", (payload) => {
         setResult(payload);
+        setReport(payload.report);
         setProgress(null);
         setPhase("finished");
         showNotification(
@@ -219,6 +227,7 @@ export function useDiagnostic(): DiagnosticController {
     async (durationSecs: number) => {
       setError(null);
       setResult(null);
+      setReport(null);
       setProgress({ elapsedSecs: 0, durationSecs, sampleCount: 0 });
       setPhase("running");
       showNotification({
@@ -288,20 +297,46 @@ export function useDiagnostic(): DiagnosticController {
   const reset = useCallback(() => {
     setPhase("idle");
     setResult(null);
+    setReport(null);
     setError(null);
     setProgress(null);
+  }, []);
+
+  /** Relit le dernier relevé pour afficher son résumé sans nouvelle collecte. */
+  const loadReport = useCallback(async (file: string) => {
+    setReportLoading(true);
+    setError(null);
+    try {
+      const next = await readDiagnosticReport(file);
+      if (!alive.current) return;
+      setResult(null);
+      setReport(next);
+      setPhase("finished");
+    } catch (caught) {
+      if (!alive.current) return;
+      setError(
+        caught instanceof Error
+          ? caught.message
+          : translate("diagnostic.report.loadFailed"),
+      );
+    } finally {
+      if (alive.current) setReportLoading(false);
+    }
   }, []);
 
   return {
     state,
     progress,
     result,
+    report,
     error,
     phase,
     loading,
+    reportLoading,
     cancelling,
     start,
     cancel,
     reset,
+    loadReport,
   };
 }

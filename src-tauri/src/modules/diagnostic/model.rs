@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 pub const SCHEMA_VERSION: u32 = 1;
 
 /// Contenu complet d'un relevé, écrit dans `diag-<horodatage>.json`.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DiagnosticFile {
     pub meta: Meta,
@@ -13,10 +13,11 @@ pub struct DiagnosticFile {
     /// Top applications relevées toutes les dix secondes, en plus des
     /// échantillons détaillés.
     pub top_applications: Vec<ApplicationSnapshot>,
+    #[serde(default)]
     pub extras: Extras,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Meta {
     /// Identifiant stable, également utilisé comme nom de fichier.
@@ -34,7 +35,7 @@ pub struct Meta {
 }
 
 /// Informations statiques, relevées une seule fois au démarrage.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SystemInfo {
     pub cpu_model: Option<String>,
@@ -48,7 +49,7 @@ pub struct SystemInfo {
     pub uptime_secs: u64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Sample {
     /// Décalage depuis le début du relevé, en secondes.
@@ -62,7 +63,7 @@ pub struct Sample {
     pub temperatures: Option<Vec<TemperatureSample>>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CpuSample {
     pub global_percent: f32,
@@ -71,7 +72,7 @@ pub struct CpuSample {
     pub load_average: Option<LoadAverage>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct LoadAverage {
     pub one: f64,
@@ -79,7 +80,7 @@ pub struct LoadAverage {
     pub fifteen: f64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct MemorySample {
     pub ram_used: u64,
@@ -88,7 +89,7 @@ pub struct MemorySample {
     pub swap_total: u64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DiskSample {
     pub name: String,
@@ -99,21 +100,21 @@ pub struct DiskSample {
     pub usage_percent: f32,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NetworkSample {
     pub rx_bytes_per_sec: u64,
     pub tx_bytes_per_sec: u64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProcessSample {
     pub top_cpu: Vec<ProcessEntry>,
     pub top_memory: Vec<ProcessEntry>,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProcessEntry {
     pub pid: u32,
@@ -122,7 +123,7 @@ pub struct ProcessEntry {
     pub memory_bytes: u64,
 }
 
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TemperatureSample {
     pub label: String,
@@ -131,7 +132,7 @@ pub struct TemperatureSample {
 
 /// Instantané des applications les plus gourmandes, pris toutes les dix
 /// secondes. Les processus d'une même application sont regroupés par nom.
-#[derive(Debug, Serialize)]
+#[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationSnapshot {
     /// Décalage depuis le début du relevé, en secondes.
@@ -140,7 +141,7 @@ pub struct ApplicationSnapshot {
     pub top_memory: Vec<ApplicationEntry>,
 }
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ApplicationEntry {
     /// Nom de l'application (nom du processus).
@@ -155,7 +156,7 @@ pub struct ApplicationEntry {
 
 /// Données Linux de fin de relevé. Chaque champ est absent si la commande a
 /// échoué ou n'existe pas : un relevé ne doit jamais planter pour ces extras.
-#[derive(Debug, Default, Serialize)]
+#[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Extras {
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -96,6 +96,8 @@ fn main() {
             modules::diagnostic::start_diagnostic,
             modules::diagnostic::cancel_diagnostic,
             modules::diagnostic::get_diagnostic_state,
+            modules::diagnostic::read_diagnostic_report,
+            modules::diagnostic::open_diagnostic_file,
         ])
         .run(context)
         .expect("erreur au lancement de Plume");

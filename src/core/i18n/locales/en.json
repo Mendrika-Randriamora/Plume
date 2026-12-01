@@ -99,7 +99,10 @@
     "diagnostic_state_write_failed": "Couldn't save the diagnostic state.",
     "diagnostic_internal": "The snapshot failed because of an internal error.",
     "diagnostic_cooldown": "A snapshot was taken recently.",
-    "diagnostic_cooldown_invalid": "The delay between diagnostics is not valid."
+    "diagnostic_cooldown_invalid": "The delay between diagnostics is not valid.",
+    "diagnostic_read_failed": "Couldn't read the snapshot file.",
+    "diagnostic_invalid_file": "This file is not one of Plume's snapshots.",
+    "diagnostic_open_failed": "Couldn't open the snapshot file."
   },
   "updater": {
     "notification": {
@@ -224,7 +227,138 @@
     "errors": {
       "cooldown": "A snapshot was taken recently. Try again in {{remaining}}."
     },
-    "bypass": "Delay between diagnostics bypassed (development mode)."
+    "bypass": "Delay between diagnostics bypassed (development mode).",
+    "loading": "Loading diagnostic…",
+    "launch": {
+      "title": "Start a snapshot",
+      "hint": "Plume observes your system then analyses the result automatically."
+    },
+    "report": {
+      "subtitle": "Automatic analysis of the snapshot, performed locally on your machine.",
+      "score": "Health",
+      "status": {
+        "good": {
+          "label": "All good",
+          "hint": "The snapshot shows no worrying sign."
+        },
+        "watch": {
+          "label": "Worth watching",
+          "hint": "A few points deserve attention, without urgency."
+        },
+        "critical": {
+          "label": "Action recommended",
+          "hint": "The snapshot shows something that can degrade performance or stability."
+        }
+      },
+      "severity": {
+        "info": "Normal",
+        "warning": "Watch",
+        "critical": "Critical"
+      },
+      "actions": {
+        "title": "Actions to take",
+        "hint": "Points that need an intervention or a check.",
+        "empty": "No urgent action: your system looks healthy.",
+        "advice": "Advice:"
+      },
+      "watch": {
+        "title": "Data to monitor",
+        "hint": "Key snapshot measurements compared with usual thresholds."
+      },
+      "advice": {
+        "title": "Advice",
+        "good": "Keep an eye on disk space and temperatures, especially during heavy tasks.",
+        "general": "Take another snapshot after closing unnecessary applications to compare the evolution.",
+        "memory": "Close applications and tabs you do not need, then check which applications start automatically.",
+        "swap": "Heavy swap usage indicates a lack of memory. Close applications or consider adding RAM.",
+        "disk": "Free up space with the Cleanup page and move large files to another disk.",
+        "temperature": "Check airflow, dust the vents and avoid placing the computer on a soft surface.",
+        "cpu": "Find the application using the processor on the Processes page and close it if it is not needed.",
+        "logs": "Check the system logs to understand failed services before they affect other applications."
+      },
+      "metrics": {
+        "cpuAvg": "Processor (average)",
+        "cpuPeak": "Processor (peak)",
+        "ramPeak": "Memory (peak)",
+        "swapPeak": "Swap (peak)",
+        "diskPeak": "Fullest disk",
+        "temperaturePeak": "Highest temperature",
+        "failedUnits": "Failed services",
+        "journalErrors": "Recent journal errors"
+      },
+      "findings": {
+        "cpu_high": {
+          "title": "Processor heavily used",
+          "detail": "The processor reached {{value}} during the snapshot.",
+          "action": "Find the responsible application on the Processes page and close it if it is not essential."
+        },
+        "cpu_load": {
+          "title": "Processor continuously busy",
+          "detail": "The processor averaged {{value}} during the snapshot.",
+          "action": "Close unused applications and check background tasks started at login."
+        },
+        "ram_high": {
+          "title": "Memory almost full",
+          "detail": "Memory usage reached {{value}}.",
+          "action": "Close demanding applications and restart those that use a lot of memory."
+        },
+        "swap_high": {
+          "title": "Swap heavily used",
+          "detail": "Swap usage reached {{value}}.",
+          "action": "Free up memory: using swap slows the system down significantly."
+        },
+        "disk_high": {
+          "title": "Disk almost full",
+          "detail": "The disk mounted on {{target}} is {{value}} full.",
+          "action": "Delete unnecessary files with the Cleanup page and move large data elsewhere."
+        },
+        "temperature_high": {
+          "title": "High temperature",
+          "detail": "The “{{target}}” sensor reached {{value}}.",
+          "action": "Check airflow and avoid heavy tasks while the temperature stays high."
+        },
+        "failed_units": {
+          "title": "Failed system services",
+          "detail": "{{value}} system service(s) have failed.",
+          "action": "Open a terminal and run “systemctl --failed” to identify the service."
+        },
+        "journal_errors": {
+          "title": "Many journal errors",
+          "detail": "The system journal contains {{value}} recent errors.",
+          "action": "Check the logs with “journalctl -p err” to find the source of the errors."
+        },
+        "app_cpu": {
+          "title": "Processor-hungry application",
+          "detail": "{{target}} used {{value}} of the total processor capacity.",
+          "action": "Close this application if you are not using it, or check its settings."
+        },
+        "app_memory": {
+          "title": "Memory-hungry application",
+          "detail": "{{target}} used {{value}} of memory.",
+          "action": "Restart this application or close it when you are done."
+        }
+      },
+      "applications": {
+        "cpu": "Most processor-hungry applications",
+        "memory": "Most memory-hungry applications",
+        "processes_one": "{{count}} process",
+        "processes_other": "{{count}} processes",
+        "empty": "No dominant application detected."
+      },
+      "file": {
+        "title": "Generated file",
+        "name": "File name",
+        "startedAt": "Snapshot start",
+        "duration": "Duration",
+        "samples": "Samples",
+        "open": "Open file",
+        "openFailed": "Couldn't open the snapshot file."
+      },
+      "viewLast": "View last snapshot",
+      "new": "New snapshot",
+      "next": "Next snapshot available in {{remaining}}.",
+      "loadFailed": "Couldn't read the snapshot summary."
+    }
   },
   "processes": {
     "title": "Processes",

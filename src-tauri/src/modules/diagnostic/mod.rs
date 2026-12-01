@@ -1,10 +1,12 @@
 mod collect;
 mod linux;
 mod model;
+mod report;
 mod storage;
 
 use serde::Serialize;
 use std::{
+    path::{Path, PathBuf},
     sync::{
         atomic::{AtomicBool, Ordering},
         Arc, Mutex,
@@ -16,6 +18,7 @@ use tauri::{AppHandle, Emitter};
 use crate::shared::blocking;
 use collect::CollectionOutcome;
 use model::{DiagnosticFile, DiagnosticStateView, Extras, Meta, StoredState, SCHEMA_VERSION};
+use report::DiagnosticReport;
 
 /// Bornes absolues imposées par le backend, même si l'interface est contournée.
 pub const MIN_DURATION_SECS: u64 = 10;
@@ -72,6 +75,7 @@ struct FinishedPayload {
     directory: String,
     finished_at: u64,
     sample_count: usize,
+    report: DiagnosticReport,
 }
 
 #[derive(Clone, Serialize)]
@@ -129,6 +133,38 @@ pub async fn get_diagnostic_state(
             can_start: !running && cooldown_remaining_secs == 0,
             diagnostics_dir: paths.dir.display().to_string(),
         })
+    })
+    .await
+}
+
+/// Relit un relevé déjà enregistré et renvoie son résumé. Utile pour revoir le
+/// dernier diagnostic sans relancer une collecte.
+#[tauri::command]
+pub async fn read_diagnostic_report(
+    app: AppHandle,
+    file: String,
+) -> Result<DiagnosticReport, String> {
+    blocking(move || {
+        let paths = storage::paths(&app)?;
+        let path = validated_file(&paths.dir, &file)
+            .map_err(|error| report_error("diagnostic_read_failed", error))?;
+        let raw = std::fs::read_to_string(&path)
+            .map_err(|error| report_error("diagnostic_read_failed", error))?;
+        let parsed: DiagnosticFile = serde_json::from_str(&raw)
+            .map_err(|error| report_error("diagnostic_read_failed", error))?;
+        Ok(report::build(&parsed, &path))
+    })
+    .await
+}
+
+/// Ouvre le fichier JSON du relevé dans l'application associée par le système.
+#[tauri::command]
+pub async fn open_diagnostic_file(app: AppHandle, file: String) -> Result<(), String> {
+    blocking(move || {
+        let paths = storage::paths(&app)?;
+        let path = validated_file(&paths.dir, &file)
+            .map_err(|error| report_error("diagnostic_open_failed", error))?;
+        open_path(&path).map_err(|error| report_error("diagnostic_open_failed", error))
     })
     .await
 }
@@ -314,6 +350,7 @@ fn run(
                     }
                     mark_finished(&runtime);
 
+                    let report = report::build(&file, &path);
                     let _ = app.emit(
                         "diagnostic-finished",
                         FinishedPayload {
@@ -322,6 +359,7 @@ fn run(
                             directory: paths.dir.display().to_string(),
                             finished_at,
                             sample_count,
+                            report,
                         },
                     );
                 }
@@ -343,6 +381,37 @@ fn mark_finished(runtime: &Arc<Mutex<Runtime>>) {
         runtime.started = None;
         runtime.duration_secs = 0;
     }
+}
+
+/// Résout un fichier de relevé en refusant tout chemin hors du dossier des
+/// diagnostics, y compris via `..` ou un lien symbolique.
+fn validated_file(dir: &Path, file: &str) -> Result<PathBuf, std::io::Error> {
+    let path = std::fs::canonicalize(file)?;
+    let dir = std::fs::canonicalize(dir)?;
+    if !path.starts_with(dir) {
+        return Err(std::io::Error::new(
+            std::io::ErrorKind::PermissionDenied,
+            "fichier hors du dossier des diagnostics",
+        ));
+    }
+    Ok(path)
+}
+
+/// Ouvre un fichier avec l'application associée par le système.
+fn open_path(path: &Path) -> std::io::Result<()> {
+    #[cfg(target_os = "windows")]
+    let mut command = std::process::Command::new("explorer");
+    #[cfg(target_os = "macos")]
+    let mut command = std::process::Command::new("open");
+    #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+    let mut command = std::process::Command::new("xdg-open");
+
+    command.arg(path).spawn().map(|_| ())
+}
+
+fn report_error(code: &str, error: impl std::fmt::Display) -> String {
+    eprintln!("Diagnostic : {code} ({error})");
+    code.to_string()
 }
 
 /// Intervalle adaptatif : 1 s pour les relevés courts, 2 s jusqu'à 4 min, puis

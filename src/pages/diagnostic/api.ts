@@ -1,5 +1,5 @@
 import { call } from "@/core/ipc";
-import type { DiagnosticState } from "./types";
+import type { DiagnosticReport, DiagnosticState } from "./types";
 
 /** Erreur de délai avec le nombre de secondes restantes renvoyé par Rust. */
 export class DiagnosticCooldownError extends Error {
@@ -30,5 +30,13 @@ export async function startDiagnostic(
 
 export const cancelDiagnostic = () => call<void>("cancel_diagnostic");
 
+/** Relit un relevé existant et renvoie son résumé d'analyse. */
+export const readDiagnosticReport = (file: string) =>
+  call<DiagnosticReport>("read_diagnostic_report", { file });
+
 /** Ouvre le dossier des relevés dans le gestionnaire de fichiers du système. */
 export const openDiagnosticsFolder = (path: string) => call<void>("reveal", { path });
+
+/** Ouvre le fichier JSON du relevé avec l'application associée par le système. */
+export const openDiagnosticFile = (file: string) =>
+  call<void>("open_diagnostic_file", { file });
