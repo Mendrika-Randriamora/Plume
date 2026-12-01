@@ -683,6 +683,38 @@
       "windows": "Windows",
       "store": "Microsoft Store"
     },
+    "arch": {
+      "title": "Arch Linux packages",
+      "hint": "Detected package manager: {{manager}} · AUR via yay",
+      "hintNoAur": "Detected package manager: {{manager}} · AUR unavailable (yay missing)",
+      "searchPlaceholder": "Search for a package in the repositories and the AUR…",
+      "searchAction": "Search",
+      "searching": "Searching packages…",
+      "searchHint": "Run a search to install a package from the official repositories or the AUR.",
+      "empty": "No package matches this search.",
+      "official": "Official repository",
+      "aur": "AUR",
+      "install": "Install",
+      "installed": "{{name}} was installed.",
+      "updateAll": "Update everything",
+      "updateDone": "The system has been updated.",
+      "clean": "Remove unneeded packages",
+      "cleanDone_one": "{{count}} unneeded package removed.",
+      "cleanDone_other": "{{count}} unneeded packages removed.",
+      "nothingToClean": "Nothing to clean.",
+      "errors": {
+        "search": "Package search failed.",
+        "install": "Package installation failed.",
+        "update": "System update failed.",
+        "clean": "Package cleaning failed.",
+        "invalidQuery": "Invalid search.",
+        "invalidPackage": "Invalid package name.",
+        "yayMissing": "yay is missing: the AUR is unavailable.",
+        "packageNotFound": "This package was not found.",
+        "unsupported": "This operation is not supported on this system.",
+        "permission": "Permission denied."
+      }
+    },
     "uninstall": "Uninstall",
     "details": "View details",
     "modal": {

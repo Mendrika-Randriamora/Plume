@@ -6,6 +6,7 @@ import { usePermission } from "@/core/settings/SettingsProvider";
 import { refreshApplications, listApplications, searchApplications, uninstallApplication, getApplicationDetails, launchApplication } from "./api";
 import { AppList } from "./components/AppList";
 import { AppDetailsModal } from "./components/AppDetailsModal";
+import { PackageTools } from "./components/PackageTools";
 import type { Application, ApplicationDetails, ApplicationSource } from "./types";
 
 const PAGE_SIZE = 100;
@@ -210,6 +211,8 @@ export function ApplicationsPage() {
 
       {!allowed && <Notice>{t("common.systemChangesDisabled")}</Notice>}
       {error && <Notice>{error}</Notice>}
+
+      <PackageTools allowed={allowed} onChanged={() => loadApplications(true)} />
 
       <div className="proc-search">
         <Search size={15} strokeWidth={1.75} />
