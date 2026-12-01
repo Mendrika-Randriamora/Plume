@@ -19,7 +19,8 @@ const fallback = (): PorterConfig => ({
   watched: defaultWatched(),
   pinned: [],
   includeOutgoing: false,
-  filters: { free: true, busy: true, system: true },
+  // Par défaut, seuls les ports occupés sont affichés.
+  filters: { free: false, busy: true, system: true },
 });
 
 /** Relit la configuration de la page, en ignorant les entrées invalides. */
@@ -59,6 +60,14 @@ export function loadConfig(): PorterConfig {
           .slice(0, MAX_PINNED)
       : [];
 
+    // Ancien format : aucune entrée ne connaît encore `labelPid`. On applique
+    // alors une fois les nouveaux filtres par défaut (ports occupés seulement).
+    const legacy =
+      rawWatched !== null &&
+      rawWatched.every(
+        (item) => !item || typeof item !== "object" || !("labelPid" in item),
+      );
+
     const filters =
       parsed.filters && typeof parsed.filters === "object" ? parsed.filters : {};
     const enabled = (key: PortStatus) =>
@@ -68,7 +77,11 @@ export function loadConfig(): PorterConfig {
       watched,
       pinned,
       includeOutgoing: parsed.includeOutgoing === true,
-      filters: { free: enabled("free"), busy: enabled("busy"), system: enabled("system") },
+      filters: {
+        free: legacy ? false : enabled("free"),
+        busy: enabled("busy"),
+        system: enabled("system"),
+      },
     };
   } catch {
     return fallback();
