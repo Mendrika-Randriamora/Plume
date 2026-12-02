@@ -84,7 +84,6 @@
     "unmanaged_entry": "This entry wasn't created by Plume, so it's read-only.",
     "cron_unavailable": "No cron service was found on this system.",
     "crontab_failed": "Couldn't update your crontab.",
-    "porter_unavailable": "Couldn't read the port table.",
     "porter_scan_failed": "Reading ports failed.",
     "invalid_title_bar_mode": "This title bar mode is not recognized.",
     "title_bar_write_failed": "Could not save the title bar mode.",
@@ -455,9 +454,11 @@
     "subtitle": "This machine's ports, the process holding each one, and process stopping. Refreshed every {{seconds}} s.",
     "loading": "Reading ports…",
     "loadError": "Couldn't read the port table. Try again with the Refresh button.",
-    "empty": "No watched port. Open the page settings to add one.",
+    "empty": "No port to show. Open the page settings to watch a port.",
     "emptyFiltered": "No port matches \"{{query}}\".",
     "emptyFilters": "No port matches the active filters.",
+    "includeOutgoing": "Include outgoing connections",
+    "outgoing": "Outgoing",
     "search": {
       "placeholder": "Search a port or a process…",
       "clear": "Clear search"
@@ -467,13 +468,7 @@
     },
     "status": {
       "free": "Free",
-      "busy": "Busy",
-      "system": "System"
-    },
-    "stats": {
-      "free": "Free",
-      "busy": "Busy",
-      "system": "System"
+      "busy": "Busy"
     },
     "columns": {
       "port": "Port",
@@ -510,19 +505,9 @@
       "unavailable": "The elevation tool couldn't be found.",
       "failed": "Stopping the process failed."
     },
-    "other": {
-      "title": "Other ports",
-      "hint": "Every other port listening on the system.",
-      "count_one": "{{count}} port",
-      "count_other": "{{count}} ports",
-      "empty": "No other port is listening.",
-      "filteredEmpty": "No other port matches the filters.",
-      "includeOutgoing": "Include outgoing connections",
-      "outgoing": "Outgoing"
-    },
     "settings": {
       "title": "Watched ports",
-      "hint": "Add or remove the ports shown at the top of the page. The displayed name follows the process; a free label disappears when that process stops.",
+      "hint": "Add or remove the ports to watch. The displayed name follows the process; a free label disappears when that process stops.",
       "add": "Add",
       "addPlaceholder": "Port",
       "labelPlaceholder": "Label (optional)",

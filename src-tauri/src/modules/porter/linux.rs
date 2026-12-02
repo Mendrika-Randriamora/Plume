@@ -1,9 +1,4 @@
-use std::{
-    collections::HashMap,
-    fs,
-    net::{Ipv4Addr, Ipv6Addr},
-    process::Command,
-};
+use std::{process::Command, sync::OnceLock};
 use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, Signal, System};
 
 use super::{wait_exit, PortEntry, StopStatus};
@@ -67,79 +62,57 @@ const CRITICAL_PREFIXES: &[&str] = &[
     "systemd-journal",
 ];
 
-struct ProcMeta {
-    name: String,
-    system: bool,
-}
-
-/// Lit les quatre tables TCP/UDP du noyau et associe chaque socket à son PID.
+/// Lit la table des ports via `ss -tulpn` et associe chaque socket à son
+/// processus.
+///
+/// `sudo -n` est tenté d'abord pour révéler les processus des autres
+/// utilisateurs, root compris. Sans autorisation sudo sans mot de passe, on
+/// retombe sur `ss` non privilégié : les processus root restent alors masqués
+/// et leurs ports demeurent protégés.
 pub fn scan(include_outgoing: bool) -> Result<Vec<PortEntry>, String> {
-    let owners = socket_owners();
-    let mut meta_cache: HashMap<u32, ProcMeta> = HashMap::new();
+    let text = ss(include_outgoing)?;
     let mut entries = Vec::new();
-    let mut readable = false;
 
-    for (file, protocol) in [
-        ("tcp", "tcp"),
-        ("tcp6", "tcp"),
-        ("udp", "udp"),
-        ("udp6", "udp"),
-    ] {
-        let Ok(text) = fs::read_to_string(format!("/proc/net/{file}")) else {
+    for line in text.lines() {
+        let fields: Vec<&str> = line.split_whitespace().collect();
+        if fields.len() < 6 {
+            continue;
+        }
+
+        let protocol = match fields[0].to_ascii_lowercase().as_str() {
+            "tcp" | "tcp6" => "tcp",
+            "udp" | "udp6" => "udp",
+            _ => continue,
+        };
+
+        let Some(port) = parse_port(fields[4]) else {
             continue;
         };
-        readable = true;
+        let state = fields[1];
+        let listening = state == "LISTEN" || state == "UNCONN";
 
-        for line in text.lines().skip(1) {
-            let fields: Vec<&str> = line.split_whitespace().collect();
-            if fields.len() < 10 {
-                continue;
-            }
-
-            let Some(port) = parse_port(fields[1]) else {
-                continue;
-            };
-            let state_hex = fields[3];
-            let inode = fields[9].parse::<u64>().unwrap_or(0);
-            let listening = protocol == "udp" || state_hex == "0A";
-
-            if !listening && !include_outgoing {
-                continue;
-            }
-
-            let owner_pid = if inode == 0 {
-                None
-            } else {
-                owners.get(&inode).copied()
-            };
-            let (system, process) = match owner_pid {
-                Some(pid) => {
-                    let meta = meta_cache.entry(pid).or_insert_with(|| proc_meta(pid));
-                    (meta.system, Some(meta.name.clone()))
-                }
-                None => (true, None),
-            };
-
-            entries.push(PortEntry {
-                port,
-                protocol: protocol.to_string(),
-                address: decode_address(fields[1], file.ends_with('6')),
-                remote: decode_address(fields[2], file.ends_with('6')),
-                state: if protocol == "udp" {
-                    "udp".to_string()
-                } else {
-                    tcp_state(state_hex).to_string()
-                },
-                listening,
-                pid: owner_pid,
-                process,
-                system,
-            });
+        if !listening && !include_outgoing {
+            continue;
         }
-    }
 
-    if !readable {
-        return Err("porter_unavailable".into());
+        let (pid, process) = parse_process(&fields[6..]);
+        let system = match (pid, process.as_deref()) {
+            (None, _) => true,
+            (Some(pid), Some(name)) => is_system(pid, name),
+            (Some(pid), None) => is_system(pid, ""),
+        };
+
+        entries.push(PortEntry {
+            port,
+            protocol: protocol.to_string(),
+            address: decode_address(fields[4]),
+            remote: decode_address(fields[5]),
+            state: state.to_ascii_lowercase(),
+            listening,
+            pid,
+            process,
+            system,
+        });
     }
 
     entries.sort_by(|a, b| {
@@ -150,6 +123,49 @@ pub fn scan(include_outgoing: bool) -> Result<Vec<PortEntry>, String> {
     });
 
     Ok(entries)
+}
+
+/// Lance `ss` avec les droits courants, et via `sudo -n` quand cela est
+/// possible.
+fn ss(include_outgoing: bool) -> Result<String, String> {
+    // `-l` n'affiche que les sockets en écoute ; `-a` ajoute les connexions
+    // établies quand l'utilisateur demande à les voir.
+    let args: &[&str] = if include_outgoing {
+        &["-tupna"]
+    } else {
+        &["-tulpn"]
+    };
+
+    if let Some(text) = sudo_available().then(|| run_ss(true, args)).flatten() {
+        return Ok(text);
+    }
+
+    run_ss(false, args).ok_or_else(|| "porter_scan_failed".to_string())
+}
+
+/// `sudo -n ss` n'est testé qu'une fois : sans règle NOPASSWD, inutile de
+/// relancer une tentative à chaque rafraîchissement. Le test porte sur `ss`
+/// lui-même pour qu'une autorisation limitée à cette commande suffise.
+fn sudo_available() -> bool {
+    static AVAILABLE: OnceLock<bool> = OnceLock::new();
+    *AVAILABLE.get_or_init(|| run_ss(true, &["-tulpn"]).is_some())
+}
+
+fn run_ss(elevated: bool, args: &[&str]) -> Option<String> {
+    let mut command = if elevated {
+        let mut command = Command::new("sudo");
+        command.arg("-n").arg("ss");
+        command
+    } else {
+        Command::new("ss")
+    };
+
+    let output = command.args(args).env("LC_ALL", "C").output().ok()?;
+
+    output
+        .status
+        .success()
+        .then(|| String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 /// Envoie SIGTERM, ou demande l'élévation via pkexec si elle a été choisie.
@@ -223,62 +239,10 @@ fn signal(pid: u32) -> SignalResult {
     }
 }
 
-/// Construit la correspondance inode de socket → PID en lisant les descripteurs
-/// de fichiers de chaque processus accessible à l'utilisateur courant.
-fn socket_owners() -> HashMap<u64, u32> {
-    let mut owners = HashMap::new();
-    let Ok(processes) = fs::read_dir("/proc") else {
-        return owners;
-    };
-
-    for entry in processes.flatten() {
-        let Some(pid) = entry
-            .file_name()
-            .to_str()
-            .and_then(|name| name.parse::<u32>().ok())
-        else {
-            continue;
-        };
-        let Ok(fds) = fs::read_dir(entry.path().join("fd")) else {
-            continue;
-        };
-
-        for fd in fds.flatten() {
-            let Ok(target) = fs::read_link(fd.path()) else {
-                continue;
-            };
-            let link = target.to_string_lossy();
-            let Some(inode) = link
-                .strip_prefix("socket:[")
-                .and_then(|rest| rest.strip_suffix(']'))
-                .and_then(|inode| inode.parse::<u64>().ok())
-            else {
-                continue;
-            };
-            owners.insert(inode, pid);
-        }
-    }
-
-    owners
-}
-
-fn proc_meta(pid: u32) -> ProcMeta {
-    let name = fs::read_to_string(format!("/proc/{pid}/comm"))
-        .ok()
-        .map(|value| value.trim().to_string())
-        .filter(|value| !value.is_empty())
-        .unwrap_or_else(|| format!("PID {pid}"));
-
-    ProcMeta {
-        system: is_system(pid, &name),
-        name,
-    }
-}
-
 /// Un processus noyau ou un service critique est considéré comme système : il
-/// n'est jamais arrêté depuis Plume. Les processus root ordinaires ne sont pas
-/// marqués système : lorsque Plume tourne sans privilèges, leurs ports restent
-/// sans PID lisible et sont donc déjà protégés.
+/// n'est jamais arrêté depuis Plume. Un processus root ordinaire n'est marqué
+/// système que lorsque `ss` n'a pas pu révéler son appartenance (exécution sans
+/// `sudo -n`) : il reste alors sans PID et donc protégé.
 fn is_system(pid: u32, name: &str) -> bool {
     if pid <= 1 || pid == std::process::id() {
         return true;
@@ -293,57 +257,36 @@ fn is_system(pid: u32, name: &str) -> bool {
 
 fn parse_port(local: &str) -> Option<u16> {
     let (_, port) = local.rsplit_once(':')?;
-    u16::from_str_radix(port, 16).ok().filter(|port| *port != 0)
+    port.parse::<u16>().ok().filter(|port| *port != 0)
 }
 
-fn decode_address(local: &str, ipv6: bool) -> String {
-    let Some((address, _)) = local.rsplit_once(':') else {
-        return local.to_string();
+/// Extrait le nom et le PID du champ `users:(("nom",pid=123,fd=4))` de `ss`.
+fn parse_process(fields: &[&str]) -> (Option<u32>, Option<String>) {
+    let text = fields.join(" ");
+    let Some((_, rest)) = text.split_once("users:((") else {
+        return (None, None);
+    };
+    let Some((name, tail)) = rest.split_once("\",pid=") else {
+        return (None, None);
     };
 
-    if ipv6 {
-        decode_ipv6(address).unwrap_or_else(|| address.to_string())
-    } else {
-        decode_ipv4(address).unwrap_or_else(|| address.to_string())
-    }
+    let digits: String = tail.chars().take_while(char::is_ascii_digit).collect();
+    let pid = digits.parse::<u32>().ok().filter(|pid| *pid != 0);
+    // `ss` entoure le nom de guillemets : on les retire pour l'affichage.
+    let name = name.trim().trim_matches('"');
+    let process = (!name.is_empty()).then(|| name.to_string());
+
+    (pid, process)
 }
 
-fn decode_ipv4(hex: &str) -> Option<String> {
-    let value = u32::from_str_radix(hex, 16).ok()?;
-    Some(Ipv4Addr::from(value.to_le_bytes()).to_string())
-}
+/// Retire le port d'une adresse `hôte:port`, ainsi que les crochets IPv6.
+fn decode_address(endpoint: &str) -> String {
+    let Some((address, _)) = endpoint.rsplit_once(':') else {
+        return endpoint.to_string();
+    };
 
-fn decode_ipv6(hex: &str) -> Option<String> {
-    if hex.len() != 32 {
-        return None;
-    }
-
-    let mut segments = [0u16; 8];
-    for index in 0..4 {
-        let start = index * 8;
-        let word = u32::from_str_radix(&hex[start..start + 8], 16).ok()?;
-        let bytes = word.to_le_bytes();
-        segments[index * 2] = u16::from_be_bytes([bytes[0], bytes[1]]);
-        segments[index * 2 + 1] = u16::from_be_bytes([bytes[2], bytes[3]]);
-    }
-
-    Some(Ipv6Addr::from(segments).to_string())
-}
-
-fn tcp_state(hex: &str) -> &'static str {
-    match hex {
-        "01" => "established",
-        "02" => "synSent",
-        "03" => "synRecv",
-        "04" => "finWait1",
-        "05" => "finWait2",
-        "06" => "timeWait",
-        "07" => "close",
-        "08" => "closeWait",
-        "09" => "lastAck",
-        "0A" => "listen",
-        "0B" => "closing",
-        "0C" => "newSynRecv",
-        _ => "unknown",
+    match (address.strip_prefix('['), address.rsplit_once(']')) {
+        (Some(inner), Some((_, suffix))) => format!("{inner}{suffix}"),
+        _ => address.to_string(),
     }
 }

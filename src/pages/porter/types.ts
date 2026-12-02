@@ -9,6 +9,7 @@ export interface PortEntry {
   listening: boolean;
   pid: number | null;
   process: string | null;
+  /** Processus protégé : le port reste « occupé » mais n'est pas arrêtable. */
   system: boolean;
 }
 
@@ -27,7 +28,7 @@ export interface StopOutcome {
   status: StopStatus;
 }
 
-export type PortStatus = "free" | "busy" | "system";
+export type PortStatus = "free" | "busy";
 
 export interface WatchedPort {
   port: number;
@@ -52,8 +53,10 @@ export interface PorterConfig {
   filters: Record<PortStatus, boolean>;
 }
 
-export interface WatchedRow {
-  watched: WatchedPort;
+export interface PortListRow {
+  port: number;
+  /** Entrée surveillée ; null pour un port simplement découvert par le scan. */
+  watched: WatchedPort | null;
   entries: PortEntry[];
   status: PortStatus;
   representative: PortEntry | null;

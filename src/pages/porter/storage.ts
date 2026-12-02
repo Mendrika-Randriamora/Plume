@@ -20,7 +20,7 @@ const fallback = (): PorterConfig => ({
   pinned: [],
   includeOutgoing: false,
   // Par défaut, seuls les ports occupés sont affichés.
-  filters: { free: false, busy: true, system: true },
+  filters: { free: false, busy: true },
 });
 
 /** Relit la configuration de la page, en ignorant les entrées invalides. */
@@ -80,7 +80,6 @@ export function loadConfig(): PorterConfig {
       filters: {
         free: legacy ? false : enabled("free"),
         busy: enabled("busy"),
-        system: enabled("system"),
       },
     };
   } catch {
