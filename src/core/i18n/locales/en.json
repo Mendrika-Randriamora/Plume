@@ -470,6 +470,13 @@
       "free": "Free",
       "busy": "Busy"
     },
+    "notice": {
+      "stoppedTitle": "Process stopped",
+      "errorTitle": "Stop failed",
+      "permissionTitle": "Insufficient rights",
+      "settingsTitle": "Watched ports",
+      "pinTitle": "Couldn't pin port"
+    },
     "columns": {
       "port": "Port",
       "service": "Service",
@@ -524,7 +531,8 @@
     "privacy": "Local reading only: no data leaves your machine.",
     "credit": {
       "prefix": "Inspired by",
-      "link": "Porter (t21dev/porter-app)"
+      "link": "Porter (t21dev/porter-app)",
+      "errorTitle": "Couldn't open link"
     }
   },
   "updates": {

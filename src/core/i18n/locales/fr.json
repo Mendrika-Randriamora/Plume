@@ -470,6 +470,13 @@
       "free": "Libre",
       "busy": "Occupé"
     },
+    "notice": {
+      "stoppedTitle": "Processus arrêté",
+      "errorTitle": "Arrêt impossible",
+      "permissionTitle": "Droits insuffisants",
+      "settingsTitle": "Ports surveillés",
+      "pinTitle": "Épinglage impossible"
+    },
     "columns": {
       "port": "Port",
       "service": "Service",
@@ -524,7 +531,8 @@
     "privacy": "Lecture locale uniquement : aucune donnée ne quitte votre machine.",
     "credit": {
       "prefix": "Inspiré par",
-      "link": "Porter (t21dev/porter-app)"
+      "link": "Porter (t21dev/porter-app)",
+      "errorTitle": "Lien impossible à ouvrir"
     }
   },
   "updates": {

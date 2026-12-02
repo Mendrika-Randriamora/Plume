@@ -720,11 +720,6 @@ label.field { cursor: pointer; }
   color: var(--danger);
 }
 
-.porter-notice {
-  align-items: center;
-  flex-wrap: wrap;
-}
-
 .porter-dialog {
   max-width: 480px;
 }

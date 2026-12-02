@@ -10,10 +10,13 @@ import {
   RefreshCw,
   Search,
   Settings,
-  ShieldCheck,
   X,
 } from "@/core/ui";
 import { usePolling } from "@/core/live";
+import {
+  useNotifications,
+  type NotificationInput,
+} from "@/core/notifications/NotificationProvider";
 import { usePermission, useSettings } from "@/core/settings/SettingsProvider";
 import { listPorts, stopPortProcess } from "./api";
 import { DEFAULT_WATCHED_PORTS, loadConfig, MAX_PINNED, saveConfig } from "./storage";
@@ -54,16 +57,11 @@ function displayLabel(watched: WatchedPort | null, row: PortListRow | null): str
   return owner?.process ?? null;
 }
 
-interface NoticeState {
-  kind: "success" | "error" | "info";
-  text: string;
-  elevate?: StopTarget;
-}
-
 export function PorterPage() {
   const { t } = useTranslation();
   const { settings } = useSettings();
   const allowed = usePermission("systemChanges");
+  const { notify, dismiss } = useNotifications();
 
   const [config, setConfig] = useState<PorterConfig>(loadConfig);
   const [entries, setEntries] = useState<PortEntry[] | null>(null);
@@ -72,17 +70,46 @@ export function PorterPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [stopTarget, setStopTarget] = useState<StopTarget | null>(null);
   const [stopBusy, setStopBusy] = useState(false);
-  const [notice, setNotice] = useState<NoticeState | null>(null);
-  const [undoPin, setUndoPin] = useState<{ port: number; index: number } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
 
   const searchRef = useRef<HTMLInputElement>(null);
   const request = useRef(0);
+  const stopRunning = useRef(false);
+  /** Notification de retour d'action, pour la remplacer au lieu de l'empiler. */
+  const noticeId = useRef<string | null>(null);
+  /** Notification d'annulation du dernier désépinglage. */
+  const undoPin = useRef<{ port: number; id: string } | null>(null);
   const interval = settings.refreshInterval;
 
   useEffect(() => {
     saveConfig(config);
   }, [config]);
+
+  /** Affiche un retour d'action dans la pile de notifications globale. */
+  const showNotice = useCallback(
+    (input: NotificationInput) => {
+      // Un seul retour à la fois : le nouveau remplace le précédent.
+      if (noticeId.current) dismiss(noticeId.current);
+      noticeId.current = notify(input);
+      return noticeId.current;
+    },
+    [dismiss, notify],
+  );
+
+  const dismissNotice = useCallback(() => {
+    if (!noticeId.current) return;
+    dismiss(noticeId.current);
+    noticeId.current = null;
+  }, [dismiss]);
+
+  /** Ferme la notification d'annulation du dernier désépinglage. */
+  const clearUndoPin = useCallback(() => {
+    if (!undoPin.current) return;
+    const { id } = undoPin.current;
+    dismiss(id);
+    if (noticeId.current === id) noticeId.current = null;
+    undoPin.current = null;
+  }, [dismiss]);
 
   const load = useCallback(
     async (includeOutgoing?: boolean) => {
@@ -103,18 +130,6 @@ export function PorterPage() {
   usePolling(() => {
     void load();
   }, interval);
-
-  useEffect(() => {
-    if (!notice || notice.kind === "error") return;
-    const id = window.setTimeout(() => setNotice(null), 6000);
-    return () => window.clearTimeout(id);
-  }, [notice]);
-
-  useEffect(() => {
-    if (!undoPin) return;
-    const id = window.setTimeout(() => setUndoPin(null), 6000);
-    return () => window.clearTimeout(id);
-  }, [undoPin]);
 
   useEffect(() => {
     const editable = (target: EventTarget | null) => {
@@ -263,33 +278,8 @@ export function PorterPage() {
     }));
   };
 
-  const togglePin = (port: number) => {
-    if (config.pinned.includes(port)) {
-      const index = config.pinned.indexOf(port);
-      setConfig((current) => ({
-        ...current,
-        pinned: current.pinned.filter((value) => value !== port),
-      }));
-      setUndoPin({ port, index });
-      return;
-    }
-
-    if (config.pinned.length >= MAX_PINNED) {
-      setNotice({ kind: "error", text: t("porter.pin.limit", { count: MAX_PINNED }) });
-      return;
-    }
-
-    setConfig((current) =>
-      current.pinned.includes(port)
-        ? current
-        : { ...current, pinned: [...current.pinned, port] },
-    );
-    setUndoPin(null);
-  };
-
-  const undoUnpin = () => {
-    if (!undoPin) return;
-    const { port, index } = undoPin;
+  /** Remet un port désépinglé à sa position d'origine, si c'est encore possible. */
+  const restorePin = (port: number, index: number) => {
     setConfig((current) => {
       if (!current.watched.some((item) => item.port === port)) return current;
       if (current.pinned.includes(port) || current.pinned.length >= MAX_PINNED) return current;
@@ -297,7 +287,48 @@ export function PorterPage() {
       pinned.splice(Math.min(index, pinned.length), 0, port);
       return { ...current, pinned };
     });
-    setUndoPin(null);
+  };
+
+  const togglePin = (port: number) => {
+    if (config.pinned.includes(port)) {
+      const index = config.pinned.indexOf(port);
+      setConfig((current) => ({
+        ...current,
+        pinned: current.pinned.filter((value) => value !== port),
+      }));
+      clearUndoPin();
+      const id = showNotice({
+        tone: "info",
+        title: t("porter.pin.undo", { port }),
+        action: {
+          label: t("porter.pin.undoAction"),
+          onClick: () => {
+            restorePin(port, index);
+            dismiss(id);
+            if (noticeId.current === id) noticeId.current = null;
+            if (undoPin.current?.id === id) undoPin.current = null;
+          },
+        },
+      });
+      undoPin.current = { port, id };
+      return;
+    }
+
+    if (config.pinned.length >= MAX_PINNED) {
+      showNotice({
+        tone: "warning",
+        title: t("porter.notice.pinTitle"),
+        message: t("porter.pin.limit", { count: MAX_PINNED }),
+      });
+      return;
+    }
+
+    clearUndoPin();
+    setConfig((current) =>
+      current.pinned.includes(port)
+        ? current
+        : { ...current, pinned: [...current.pinned, port] },
+    );
   };
 
   const addWatched = (port: number, label: string | null) => {
@@ -311,7 +342,11 @@ export function PorterPage() {
       ...current,
       watched: [...current.watched, { port, label: text, labelPid }],
     }));
-    setNotice({ kind: "success", text: t("porter.settings.added", { port }) });
+    showNotice({
+      tone: "success",
+      title: t("porter.notice.settingsTitle"),
+      message: t("porter.settings.added", { port }),
+    });
     return true;
   };
 
@@ -321,8 +356,12 @@ export function PorterPage() {
       watched: current.watched.filter((item) => item.port !== port),
       pinned: current.pinned.filter((value) => value !== port),
     }));
-    if (undoPin?.port === port) setUndoPin(null);
-    setNotice({ kind: "info", text: t("porter.settings.removed", { port }) });
+    if (undoPin.current?.port === port) clearUndoPin();
+    showNotice({
+      tone: "info",
+      title: t("porter.notice.settingsTitle"),
+      message: t("porter.settings.removed", { port }),
+    });
   };
 
   const setWatchedLabel = (port: number, label: string | null) => {
@@ -347,65 +386,77 @@ export function PorterPage() {
       })),
       pinned: current.pinned.filter((port) => DEFAULT_WATCHED_PORTS.includes(port)),
     }));
-    setUndoPin(null);
+    clearUndoPin();
   };
 
   const requestStop = (target: StopTarget) => {
     if (!allowed) return;
-    setNotice(null);
+    dismissNotice();
     setStopTarget(target);
   };
 
-  const runStop = async (target: StopTarget, elevate: boolean) => {
+  const runStop = async (target: StopTarget, elevate: boolean): Promise<void> => {
+    // Une notification peut relancer l'élévation : on évite les doublons.
+    if (stopRunning.current) return;
+    stopRunning.current = true;
     setStopBusy(true);
-    setNotice(null);
+    dismissNotice();
     try {
       const outcome = await stopPortProcess(target.pid, elevate);
       setStopTarget(null);
 
       switch (outcome.status) {
         case "stopped":
-          setNotice({
-            kind: "success",
-            text: t("porter.stop.success", { name: target.name, pid: target.pid }),
+          showNotice({
+            tone: "success",
+            title: t("porter.notice.stoppedTitle"),
+            message: t("porter.stop.success", { name: target.name, pid: target.pid }),
           });
           await load();
           break;
         case "permissionDenied":
-          setNotice({ kind: "error", text: t("porter.stop.permission"), elevate: target });
+          showNotice({
+            tone: "error",
+            title: t("porter.notice.permissionTitle"),
+            message: t("porter.stop.permission"),
+            action: {
+              label: t("porter.stop.elevate"),
+              onClick: () => void runStop(target, true),
+            },
+          });
           break;
         case "elevationCancelled":
-          setNotice({ kind: "error", text: t("porter.stop.cancelled") });
+          showNotice({ tone: "error", title: t("porter.notice.errorTitle"), message: t("porter.stop.cancelled") });
           break;
         case "elevationUnavailable":
-          setNotice({ kind: "error", text: t("porter.stop.unavailable") });
+          showNotice({ tone: "error", title: t("porter.notice.errorTitle"), message: t("porter.stop.unavailable") });
           break;
         case "protected":
-          setNotice({ kind: "error", text: t("porter.stop.protected") });
+          showNotice({ tone: "error", title: t("porter.notice.errorTitle"), message: t("porter.stop.protected") });
           break;
         case "notFound":
-          setNotice({ kind: "error", text: t("porter.stop.notFound") });
+          showNotice({ tone: "error", title: t("porter.notice.errorTitle"), message: t("porter.stop.notFound") });
           await load();
           break;
         case "timeout":
-          setNotice({ kind: "error", text: t("porter.stop.timeout") });
+          showNotice({ tone: "error", title: t("porter.notice.errorTitle"), message: t("porter.stop.timeout") });
           break;
         case "unsupported":
-          setNotice({ kind: "error", text: t("porter.stop.unsupported") });
+          showNotice({ tone: "error", title: t("porter.notice.errorTitle"), message: t("porter.stop.unsupported") });
           break;
         case "failed":
-          setNotice({ kind: "error", text: t("porter.stop.failed") });
+          showNotice({ tone: "error", title: t("porter.notice.errorTitle"), message: t("porter.stop.failed") });
           break;
       }
     } catch (caught) {
       setStopTarget(null);
-      setNotice({ kind: "error", text: (caught as Error).message });
+      showNotice({ tone: "error", title: t("porter.notice.errorTitle"), message: (caught as Error).message });
     } finally {
+      stopRunning.current = false;
       setStopBusy(false);
     }
   };
 
-  const elevateTarget = notice?.elevate ?? null;
   const emptyText =
     rows.length === 0
       ? t("porter.empty")
@@ -427,38 +478,6 @@ export function PorterPage() {
 
       {!allowed && <Notice>{t("common.systemChangesDisabled")}</Notice>}
       {error && <Notice>{error}</Notice>}
-
-      {notice && (
-        <div className="notice row gap porter-notice" aria-live="polite">
-          <span className="grow">{notice.text}</span>
-          {elevateTarget && (
-            <Button
-              variant="ghost"
-              icon={ShieldCheck}
-              disabled={!allowed || stopBusy}
-              busy={stopBusy}
-              onClick={() => void runStop(elevateTarget, true)}
-            >
-              {t("porter.stop.elevate")}
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            icon={X}
-            onClick={() => setNotice(null)}
-            aria-label={t("common.close")}
-          />
-        </div>
-      )}
-
-      {undoPin && (
-        <div className="notice row gap porter-notice" aria-live="polite">
-          <span className="grow">{t("porter.pin.undo", { port: undoPin.port })}</span>
-          <Button variant="ghost" onClick={undoUnpin}>
-            {t("porter.pin.undoAction")}
-          </Button>
-        </div>
-      )}
 
       <div className="toolbar porter-toolbar">
         <div className="proc-search porter-search">
@@ -562,7 +581,11 @@ export function PorterPage() {
       </Card>
 
       <p className="muted small porter-privacy">{t("porter.privacy")}</p>
-      <Credit onError={(message) => setNotice({ kind: "error", text: message })} />
+      <Credit
+        onError={(message) =>
+          showNotice({ tone: "error", title: t("porter.credit.errorTitle"), message })
+        }
+      />
 
       {settingsOpen && (
         <WatchedPortsDialog
