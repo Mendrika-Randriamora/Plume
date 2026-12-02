@@ -21,9 +21,10 @@ use unsupported as imp;
 
 /// Une entrée de la table des ports, telle que lue sur la machine.
 ///
-/// `system` vaut vrai lorsque le port est tenu par l'OS, par un processus
-/// protégé ou par un processus dont l'appartenance ne peut pas être lue sans
-/// élévation de droits. Ces entrées ne sont jamais arrêtables depuis Plume.
+/// `system` vaut vrai lorsque le port est tenu par un processus protégé (noyau,
+/// service critique) ou dont l'appartenance ne peut pas être lue sans élévation
+/// de droits. Ces entrées restent « occupées » mais ne sont jamais arrêtables
+/// depuis Plume.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PortEntry {

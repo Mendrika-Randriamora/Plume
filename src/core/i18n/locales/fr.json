@@ -84,7 +84,6 @@
     "unmanaged_entry": "Cette entrée n'a pas été créée par Plume : elle est en lecture seule.",
     "cron_unavailable": "Le service cron est introuvable sur ce système.",
     "crontab_failed": "Impossible de mettre à jour votre crontab.",
-    "porter_unavailable": "Impossible de lire la table des ports.",
     "porter_scan_failed": "La lecture des ports a échoué.",
     "invalid_title_bar_mode": "Ce mode de barre de titre n'est pas reconnu.",
     "title_bar_write_failed": "Impossible d'enregistrer le mode de barre de titre.",
@@ -455,9 +454,11 @@
     "subtitle": "Les ports de cette machine, le processus qui les occupe et l'arrêt du processus. Actualisés toutes les {{seconds}} s.",
     "loading": "Lecture des ports…",
     "loadError": "Impossible de lire la table des ports. Réessayez avec le bouton Rafraîchir.",
-    "empty": "Aucun port surveillé. Ouvrez les réglages de la page pour en ajouter.",
+    "empty": "Aucun port à afficher. Ouvrez les réglages de la page pour surveiller un port.",
     "emptyFiltered": "Aucun port ne correspond à « {{query}} ».",
     "emptyFilters": "Aucun port ne correspond aux filtres actifs.",
+    "includeOutgoing": "Inclure les connexions sortantes",
+    "outgoing": "Sortant",
     "search": {
       "placeholder": "Rechercher un port ou un processus…",
       "clear": "Effacer la recherche"
@@ -467,13 +468,14 @@
     },
     "status": {
       "free": "Libre",
-      "busy": "Occupé",
-      "system": "Système"
+      "busy": "Occupé"
     },
-    "stats": {
-      "free": "Libres",
-      "busy": "Occupés",
-      "system": "Système"
+    "notice": {
+      "stoppedTitle": "Processus arrêté",
+      "errorTitle": "Arrêt impossible",
+      "permissionTitle": "Droits insuffisants",
+      "settingsTitle": "Ports surveillés",
+      "pinTitle": "Épinglage impossible"
     },
     "columns": {
       "port": "Port",
@@ -510,19 +512,9 @@
       "unavailable": "L'outil d'élévation de droits est introuvable.",
       "failed": "L'arrêt du processus a échoué."
     },
-    "other": {
-      "title": "Autres ports",
-      "hint": "Tous les autres ports en écoute sur le système.",
-      "count_one": "{{count}} port",
-      "count_other": "{{count}} ports",
-      "empty": "Aucun autre port en écoute.",
-      "filteredEmpty": "Aucun autre port ne correspond aux filtres.",
-      "includeOutgoing": "Inclure les connexions sortantes",
-      "outgoing": "Sortant"
-    },
     "settings": {
       "title": "Ports surveillés",
-      "hint": "Ajoutez ou retirez les ports affichés en haut de page. Le nom affiché suit le processus ; une étiquette libre disparaît à l'arrêt de celui-ci.",
+      "hint": "Ajoutez ou retirez les ports à surveiller. Le nom affiché suit le processus ; une étiquette libre disparaît à l'arrêt de celui-ci.",
       "add": "Ajouter",
       "addPlaceholder": "Port",
       "labelPlaceholder": "Étiquette (facultatif)",
@@ -539,7 +531,8 @@
     "privacy": "Lecture locale uniquement : aucune donnée ne quitte votre machine.",
     "credit": {
       "prefix": "Inspiré par",
-      "link": "Porter (t21dev/porter-app)"
+      "link": "Porter (t21dev/porter-app)",
+      "errorTitle": "Lien impossible à ouvrir"
     }
   },
   "updates": {

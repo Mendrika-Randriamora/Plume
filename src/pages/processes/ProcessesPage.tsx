@@ -209,8 +209,6 @@ export function ProcessesPage() {
       </div>
 
       <Card>
-        <div className="proc-divider" />
-
         {!rows ? (
           <Loading text={t("processes.loadingTable")} />
         ) : (
