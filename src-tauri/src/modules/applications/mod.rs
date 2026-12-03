@@ -538,7 +538,10 @@ fn uninstall_entry(app: &tauri::AppHandle, entry: &CachedApplication) -> Result<
 
     match entry.app.source.as_str() {
         "apt" => {
-            apt_root(&["remove", "-y", package])?;
+            // `--auto-remove` retire aussi les dépendances devenues inutiles,
+            // comme le fait `apt-get autoremove` depuis le Home. L'option évite
+            // un second appel à pkexec (donc une seconde demande de mot de passe).
+            apt_root(&["remove", "--auto-remove", "-y", package])?;
         }
         "dnf" => {
             run_root(&["dnf", "remove", "-y", package])?;
