@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import { Button, Notice, Plus, X } from "@/core/ui";
 import type { AddRepositoryInput, PackageManager, Repository } from "../api";
@@ -104,7 +105,7 @@ export function RepositoryModal({
   // section : ces deux valeurs ne se modifient pas ici.
   const showName = mode === "add" || manager === "dnf";
 
-  return (
+  return createPortal(
     <div className="modal-overlay" onClick={close}>
       <div
         className="modal"
@@ -209,6 +210,7 @@ export function RepositoryModal({
           </div>
         </form>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
