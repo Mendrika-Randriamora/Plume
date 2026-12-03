@@ -30,6 +30,8 @@ use std::process::Command;
 use std::process::Command;
 #[cfg(target_os = "linux")]
 use std::time::Duration;
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+use tauri::Emitter;
 #[cfg(target_os = "windows")]
 use winreg::enums::{
     HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WOW64_32KEY, KEY_WOW64_64KEY, REG_DWORD,
@@ -108,6 +110,44 @@ struct CachedApplication {
     uninstall: Option<String>,
     #[cfg(target_os = "windows")]
     windows_details: WindowsApplicationMetadata,
+}
+
+/// Étape d'une désinstallation, transmise au frontend via un événement Tauri.
+/// Le frontend s'en sert pour faire évoluer la notification globale.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[derive(Clone, Copy, Serialize)]
+#[serde(rename_all = "lowercase")]
+enum UninstallStep {
+    Removing,
+    #[cfg(target_os = "linux")]
+    Waiting,
+    #[cfg(target_os = "windows")]
+    Refreshing,
+}
+
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[derive(Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+struct UninstallProgress {
+    desktop_id: String,
+    name: String,
+    step: UninstallStep,
+}
+
+/// Événement suivi par la notification globale de la page Applications.
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+const UNINSTALL_STEP_EVENT: &str = "applications-uninstall-step";
+
+#[cfg(any(target_os = "linux", target_os = "windows"))]
+fn emit_uninstall_step(app: &tauri::AppHandle, application: &Application, step: UninstallStep) {
+    let _ = app.emit(
+        UNINSTALL_STEP_EVENT,
+        UninstallProgress {
+            desktop_id: application.id.clone(),
+            name: application.name.clone(),
+            step,
+        },
+    );
 }
 
 /// Inventaire conservé en mémoire : il n'est régénéré que sur demande explicite.
@@ -239,6 +279,7 @@ pub async fn get_application_details(
 #[tauri::command]
 pub async fn uninstall_application(
     desktop_id: String,
+    app: tauri::AppHandle,
     state: tauri::State<'_, ApplicationsState>,
 ) -> Result<bool, String> {
     #[cfg(target_os = "linux")]
@@ -251,7 +292,7 @@ pub async fn uninstall_application(
             return Err("manual_application".into());
         }
 
-        blocking(move || uninstall_entry(&entry)).await?;
+        blocking(move || uninstall_entry(&app, &entry)).await?;
         Ok(true)
     }
 
@@ -260,16 +301,18 @@ pub async fn uninstall_application(
         // L'identifiant vient du front : on le valide dans l'inventaire en mémoire.
         let entry =
             find_cached(&state, &desktop_id)?.ok_or_else(|| "application_not_found".to_string())?;
+        let application = entry.app.clone();
 
-        blocking(move || uninstall_windows(&entry)).await?;
+        blocking(move || uninstall_windows(&app, &entry)).await?;
         // Met à jour immédiatement la liste après la désinstallation.
+        emit_uninstall_step(&app, &application, UninstallStep::Refreshing);
         scan_windows_and_store(&state).await?;
         Ok(true)
     }
 
     #[cfg(not(any(target_os = "linux", target_os = "windows")))]
     {
-        let _ = (desktop_id, state);
+        let _ = (desktop_id, app, state);
         Err("unsupported_platform".into())
     }
 }
@@ -485,11 +528,13 @@ fn details_for_entry(entry: &CachedApplication) -> Result<ApplicationDetails, St
 
 /// L'identifiant a déjà été validé dans le cache ; la commande ne reçoit que des arguments sûrs.
 #[cfg(target_os = "linux")]
-fn uninstall_entry(entry: &CachedApplication) -> Result<(), String> {
+fn uninstall_entry(app: &tauri::AppHandle, entry: &CachedApplication) -> Result<(), String> {
     let package = entry.app.package_name.as_str();
     if package.is_empty() {
         return Err("missing_package_id".into());
     }
+
+    emit_uninstall_step(app, &entry.app, UninstallStep::Removing);
 
     match entry.app.source.as_str() {
         "apt" => {
@@ -504,7 +549,7 @@ fn uninstall_entry(entry: &CachedApplication) -> Result<(), String> {
         "flatpak" => {
             run_root(&["flatpak", "uninstall", "-y", package])?;
         }
-        "snap" => remove_snap(package)?,
+        "snap" => remove_snap(app, &entry.app, package)?,
         other => {
             eprintln!("Source d'application inconnue : {other}");
             return Err("unknown_source".into());
@@ -532,7 +577,11 @@ fn is_valid_snap_name(value: &str) -> bool {
 /// (tentative précédente encore active, double clic). On attend alors la fin de
 /// cette suppression au lieu de signaler un faux échec.
 #[cfg(target_os = "linux")]
-fn remove_snap(package: &str) -> Result<(), String> {
+fn remove_snap(
+    app: &tauri::AppHandle,
+    application: &Application,
+    package: &str,
+) -> Result<(), String> {
     if !is_valid_snap_name(package) {
         return Err("missing_package_id".into());
     }
@@ -548,7 +597,7 @@ fn remove_snap(package: &str) -> Result<(), String> {
     }
 
     if out.stderr.contains("\"remove-snap\" change in progress") {
-        return wait_for_snap_removal(package);
+        return wait_for_snap_removal(app, application, package);
     }
 
     out.log_failure();
@@ -562,7 +611,13 @@ fn remove_snap(package: &str) -> Result<(), String> {
 }
 
 #[cfg(target_os = "linux")]
-fn wait_for_snap_removal(package: &str) -> Result<(), String> {
+fn wait_for_snap_removal(
+    app: &tauri::AppHandle,
+    application: &Application,
+    package: &str,
+) -> Result<(), String> {
+    emit_uninstall_step(app, application, UninstallStep::Waiting);
+
     let mut remaining = SNAP_REMOVAL_TIMEOUT.as_secs();
     while remaining > 0 {
         std::thread::sleep(Duration::from_secs(1));
@@ -1147,13 +1202,15 @@ fn launch_windows(_entry: &CachedApplication) -> Result<(), String> {
 
 /// Exécute la commande enregistrée par l'installateur sans faire apparaître cmd.exe.
 #[cfg(target_os = "windows")]
-fn uninstall_windows(entry: &CachedApplication) -> Result<(), String> {
+fn uninstall_windows(app: &tauri::AppHandle, entry: &CachedApplication) -> Result<(), String> {
     let Some(uninstall) = entry.uninstall.as_deref() else {
         return Err("missing_package_id".into());
     };
     if uninstall.trim().is_empty() {
         return Err("missing_package_id".into());
     }
+
+    emit_uninstall_step(app, &entry.app, UninstallStep::Removing);
 
     let status = Command::new("cmd.exe")
         .args(["/D", "/C", uninstall])

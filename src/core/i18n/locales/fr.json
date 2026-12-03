@@ -662,6 +662,18 @@
       "store": "Microsoft Store"
     },
     "uninstall": "Désinstaller",
+    "uninstallNotification": {
+      "title": "Désinstallation de {{name}}",
+      "genericTitle": "Désinstallation en cours",
+      "removing": "Suppression du paquet…",
+      "waiting": "Attente de la fin d'une suppression Snap déjà en cours…",
+      "refreshing": "Mise à jour de la liste des applications…",
+      "doneTitle": "Application désinstallée",
+      "doneText": "{{name}} a été désinstallée.",
+      "errorTitle": "Désinstallation impossible",
+      "errorText": "La désinstallation de l'application a échoué.",
+      "view": "Voir les applications"
+    },
     "details": "Voir les détails",
     "modal": {
       "title": "Détails de l'application",

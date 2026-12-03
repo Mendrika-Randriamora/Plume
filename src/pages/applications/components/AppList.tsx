@@ -5,7 +5,7 @@ import type { Application, ApplicationSource } from "../types";
 
 interface Props {
   applications: Application[];
-  onUninstall: (desktopId: string) => void;
+  onUninstall: (desktopId: string, name: string) => void;
   onDetails: (desktopId: string) => void;
   onLaunch: (desktopId: string) => void;
   isUninstalling?: string;
@@ -52,7 +52,7 @@ export function AppList({ applications, onUninstall, onDetails, onLaunch, isUnin
               />
               <ConfirmButton
                 label={t("applications.uninstall")}
-                onConfirm={() => onUninstall(app.id)}
+                onConfirm={() => onUninstall(app.id, app.name)}
                 disabled={!allowed || isUninstalling !== undefined || app.uninstall_available === false}
                 busy={isUninstalling === app.id}
                 icon={Trash2}
