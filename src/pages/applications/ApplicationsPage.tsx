@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { Button, Card, Loading, Notice, PageHeader, RefreshCw, Search, X } from "@/core/ui";
 import { translate } from "@/core/i18n";
 import { usePermission } from "@/core/settings/SettingsProvider";
-import { refreshApplications, listApplications, searchApplications, uninstallApplication, getApplicationDetails, launchApplication } from "./api";
+import { refreshApplications, listApplications, searchApplications, getApplicationDetails, launchApplication } from "./api";
+import { uninstallApplicationWithProgress } from "./live";
 import { AppList } from "./components/AppList";
 import { AppDetailsModal } from "./components/AppDetailsModal";
 import type { Application, ApplicationDetails, ApplicationSource } from "./types";
@@ -124,7 +125,7 @@ export function ApplicationsPage() {
     [t],
   );
 
-  const handleUninstall = useCallback(async (desktopId: string) => {
+  const handleUninstall = useCallback(async (desktopId: string, appName: string) => {
     if (!allowed) {
       setError(translate("common.systemChangesDisabled"));
       return;
@@ -133,18 +134,16 @@ export function ApplicationsPage() {
     setIsUninstalling(desktopId);
     setError(undefined);
     try {
-      const success = await uninstallApplication(desktopId);
-      if (success) {
-        await loadApplications(true);
-      } else {
-        setError(translate("applications.errors.uninstall"));
-      }
+      // La désinstallation vit dans `live` : elle continue même si la page est
+      // quittée, et la notification globale suit chaque étape.
+      const applications = await uninstallApplicationWithProgress(desktopId, appName);
+      if (applications) apply(applications);
     } catch (e: unknown) {
       setError(errorMessage(e, translate("applications.errors.uninstallGeneric")));
     } finally {
       setIsUninstalling(undefined);
     }
-  }, [allowed, loadApplications]);
+  }, [allowed, apply]);
 
   const handleDetails = useCallback((desktopId: string) => {
     setSelectedId(desktopId);

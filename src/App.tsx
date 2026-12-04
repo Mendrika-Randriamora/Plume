@@ -10,6 +10,7 @@ import { NotificationProvider } from "@/core/notifications/NotificationProvider"
 import { DiagnosticProvider } from "@/pages/diagnostic/DiagnosticProvider";
 import { UpdateBanner } from "@/core/updater/UpdateBanner";
 import { SystemUpdateBanner } from "@/pages/updates/components/SystemUpdateBanner";
+import { UninstallBanner } from "@/pages/applications/components/UninstallBanner";
 import { useSettings } from "@/core/settings/SettingsProvider";
 import { Loading } from "@/core/ui";
 import { usePolling } from "@/core/live";
@@ -68,6 +69,7 @@ export default function App() {
                 <div className="page">
                   <UpdateBanner />
                   <SystemUpdateBanner />
+                  <UninstallBanner />
                   <Suspense fallback={<Loading />}>
                     <Page />
                   </Suspense>

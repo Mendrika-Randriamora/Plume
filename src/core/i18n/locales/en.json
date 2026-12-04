@@ -662,6 +662,18 @@
       "store": "Microsoft Store"
     },
     "uninstall": "Uninstall",
+    "uninstallNotification": {
+      "title": "Uninstalling {{name}}",
+      "genericTitle": "Uninstall in progress",
+      "removing": "Removing the package…",
+      "waiting": "Waiting for an ongoing Snap removal to finish…",
+      "refreshing": "Refreshing the application list…",
+      "doneTitle": "Application uninstalled",
+      "doneText": "{{name}} was uninstalled.",
+      "errorTitle": "Uninstall failed",
+      "errorText": "The application could not be uninstalled.",
+      "view": "View applications"
+    },
     "details": "View details",
     "modal": {
       "title": "Application details",
