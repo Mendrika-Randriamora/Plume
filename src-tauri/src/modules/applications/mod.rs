@@ -302,8 +302,9 @@ pub async fn uninstall_application(
         let entry =
             find_cached(&state, &desktop_id)?.ok_or_else(|| "application_not_found".to_string())?;
         let application = entry.app.clone();
+        let uninstall_app = app.clone();
 
-        blocking(move || uninstall_windows(&app, &entry)).await?;
+        blocking(move || uninstall_windows(&uninstall_app, &entry)).await?;
         // Met à jour immédiatement la liste après la désinstallation.
         emit_uninstall_step(&app, &application, UninstallStep::Refreshing);
         scan_windows_and_store(&state).await?;
