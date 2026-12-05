@@ -1,6 +1,8 @@
 import { useTranslation } from "react-i18next";
 import { Button, Loading, X } from "@/core/ui";
 import { bytes, percentValue } from "@/core/format";
+import type { MemoryMethod } from "@/core/settings/store";
+import { MEMORY_METHOD_LABEL_KEYS } from "@/core/settings/memoryMethods";
 import type { ProcessDetails } from "../types";
 
 interface Props {
@@ -9,6 +11,7 @@ interface Props {
   details: ProcessDetails | null;
   loading: boolean;
   error: string | null;
+  memoryMethod: MemoryMethod;
 }
 
 const STATUS_KEYS = {
@@ -34,9 +37,13 @@ function uptime(seconds: number): string {
   return [hours, minutes, secs].map((value) => String(value).padStart(2, "0")).join(":");
 }
 
-export function ProcessDetailsModal({ isOpen, onClose, details, loading, error }: Props) {
+export function ProcessDetailsModal({ isOpen, onClose, details, loading, error, memoryMethod }: Props) {
   const { t, i18n } = useTranslation();
   if (!isOpen) return null;
+
+  const memoryLabel = t("processes.details.memoryWithMethod", {
+    method: t(MEMORY_METHOD_LABEL_KEYS[memoryMethod]),
+  });
 
   const statusKey = details
     ? STATUS_KEYS[details.status as keyof typeof STATUS_KEYS]
@@ -81,7 +88,7 @@ export function ProcessDetailsModal({ isOpen, onClose, details, loading, error }
                 <span className="detail-value">{percentValue(details.cpu, 1)}</span>
               </div>
               <div className="detail-item">
-                <span className="detail-label">{t("processes.details.memory")}</span>
+                <span className="detail-label">{memoryLabel}</span>
                 <span className="detail-value">{bytes(details.memory)}</span>
               </div>
               <div className="detail-item">

@@ -367,9 +367,16 @@
       "cpu": "CPU",
       "pid": "ID",
       "memory": "Mémoire",
+      "memoryWithMethod": "Mémoire ({{method}})",
       "read": "Lecture disque",
       "write": "Écriture disque"
     },
+    "memoryMethods": {
+      "rss": "RSS",
+      "private": "Privée",
+      "pss": "PSS"
+    },
+    "memoryMethodHint": "Méthode de calcul : {{description}}",
     "sortColumns": {
       "name": "nom",
       "cpu": "cpu",
@@ -429,6 +436,7 @@
       "status": "Statut",
       "cpu": "CPU",
       "memory": "Mémoire",
+      "memoryWithMethod": "Mémoire ({{method}})",
       "started": "Démarré le",
       "uptime": "Durée d'exécution",
       "read": "Disque lu",
@@ -890,6 +898,24 @@
       "refresh": "Fréquence de rafraîchissement",
       "refreshHint": "Intervalle entre deux relevés des données en direct (Accueil, Ressources et Processus).",
       "refreshSeconds": "{{seconds}} s",
+      "memoryMethod": {
+        "title": "Calcul de la mémoire des processus",
+        "hint": "Méthode utilisée dans la page Processus. Les valeurs peuvent différer d'un outil à l'autre.",
+        "options": {
+          "rss": {
+            "title": "RSS",
+            "description": "Mémoire résidente totale, bibliothèques partagées comprises. Plus élevée que dans les autres outils."
+          },
+          "private": {
+            "title": "Mémoire privée (comme GNOME)",
+            "description": "Mémoire résidente moins la mémoire partagée. Correspond au moniteur système de GNOME."
+          },
+          "pss": {
+            "title": "PSS",
+            "description": "Mémoire privée plus une part proportionnelle de la mémoire partagée. Estimation la plus précise."
+          }
+        }
+      },
       "diagnosticCooldown": "Délai entre deux diagnostics",
       "diagnosticCooldownHint": "Temps d'attente avant de pouvoir lancer un nouveau relevé (0 = aucun délai).",
       "diagnosticCooldownUnit": "h",

@@ -24,8 +24,10 @@ import {
   DEFAULTS,
   DIAGNOSTIC_COOLDOWN_MAX_HOURS,
   DIAGNOSTIC_COOLDOWN_MIN_HOURS,
+  SUPPORTED_MEMORY_METHODS,
 } from "@/core/settings/store";
 import type { FontKey, IconLibrary, Permissions, Rgb, ThemeMode } from "@/core/settings/store";
+import { MEMORY_METHOD_DESCRIPTION_KEYS, MEMORY_METHOD_TITLE_KEYS } from "@/core/settings/memoryMethods";
 import { orderedPages } from "@/pages/registry";
 import { AboutPage } from "@/pages/about/AboutPage";
 import { SystemAbout } from "./components/SystemAbout";
@@ -220,6 +222,7 @@ export function SettingsPage() {
         update({
           refreshInterval: DEFAULTS.refreshInterval,
           diagnosticCooldownHours: DEFAULTS.diagnosticCooldownHours,
+          memoryMethod: DEFAULTS.memoryMethod,
         });
         break;
       case "appearance":
@@ -316,6 +319,31 @@ export function SettingsPage() {
                 </option>
               ))}
             </select>
+          </div>
+          <div
+            className="field col memory-method"
+            role="group"
+            aria-label={t("settings.app.memoryMethod.title")}
+          >
+            <span>{t("settings.app.memoryMethod.title")}</span>
+            <p className="muted small block">{t("settings.app.memoryMethod.hint")}</p>
+            {SUPPORTED_MEMORY_METHODS.map((method) => (
+              <label key={method} className="perm">
+                <input
+                  type="radio"
+                  name="process-memory-method"
+                  value={method}
+                  checked={s.memoryMethod === method}
+                  onChange={() => update({ memoryMethod: method })}
+                />
+                <span>
+                  {t(MEMORY_METHOD_TITLE_KEYS[method])}
+                  <span className="muted small block">
+                    {t(MEMORY_METHOD_DESCRIPTION_KEYS[method])}
+                  </span>
+                </span>
+              </label>
+            ))}
           </div>
           <div className="field">
             <span>

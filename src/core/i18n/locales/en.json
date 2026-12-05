@@ -367,9 +367,16 @@
       "cpu": "CPU",
       "pid": "ID",
       "memory": "Memory",
+      "memoryWithMethod": "Memory ({{method}})",
       "read": "Disk read",
       "write": "Disk write"
     },
+    "memoryMethods": {
+      "rss": "RSS",
+      "private": "Private",
+      "pss": "PSS"
+    },
+    "memoryMethodHint": "Calculation method: {{description}}",
     "sortColumns": {
       "name": "name",
       "cpu": "cpu",
@@ -429,6 +436,7 @@
       "status": "Status",
       "cpu": "CPU",
       "memory": "Memory",
+      "memoryWithMethod": "Memory ({{method}})",
       "started": "Started",
       "uptime": "Uptime",
       "read": "Disk read",
@@ -890,6 +898,24 @@
       "refresh": "Refresh rate",
       "refreshHint": "Interval between live data samples (Home, Resources and Processes).",
       "refreshSeconds": "{{seconds}} s",
+      "memoryMethod": {
+        "title": "Process memory calculation",
+        "hint": "Method used on the Processes page. Values may differ from other tools.",
+        "options": {
+          "rss": {
+            "title": "RSS",
+            "description": "Total resident memory, shared libraries included. Higher than other tools."
+          },
+          "private": {
+            "title": "Private memory (GNOME-like)",
+            "description": "Resident memory minus shared memory. Matches the GNOME System Monitor."
+          },
+          "pss": {
+            "title": "PSS",
+            "description": "Private memory plus a proportional share of shared memory. Most accurate estimate."
+          }
+        }
+      },
       "diagnosticCooldown": "Delay between diagnostics",
       "diagnosticCooldownHint": "Wait time before a new snapshot can be started (0 = no delay).",
       "diagnosticCooldownUnit": "h",

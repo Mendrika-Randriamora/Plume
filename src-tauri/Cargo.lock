@@ -2751,6 +2751,7 @@ dependencies = [
  "chrono",
  "dirs 5.0.1",
  "gio",
+ "libc",
  "serde",
  "serde_json",
  "sysinfo",

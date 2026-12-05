@@ -6,6 +6,17 @@ export type FontKey = "system" | "serif" | "rounded" | "mono";
 export type IconLibrary = "lucide" | "sketchy";
 /** Barre de titre de la fenêtre : personnalisée intégrée à Plume ou barre système native. */
 export type TitleBarMode = "custom" | "native";
+/** Méthode de calcul de la mémoire des processus affichée dans la page Processus. */
+export type MemoryMethod = "rss" | "private" | "pss";
+
+/** Toutes les méthodes connues ; seules celles prises en charge sont proposées. */
+const MEMORY_METHODS: readonly MemoryMethod[] = ["rss", "private", "pss"];
+
+/** PSS et mémoire privée reposent sur /proc, donc sur Linux uniquement. */
+const LINUX = typeof navigator !== "undefined" && /Linux/i.test(navigator.userAgent);
+export const SUPPORTED_MEMORY_METHODS: readonly MemoryMethod[] = LINUX
+  ? MEMORY_METHODS
+  : ["rss"];
 
 export interface Permissions {
   scanHome: boolean; // lire les fichiers de /home
@@ -31,6 +42,7 @@ export interface Settings {
   roundedInterface: boolean; // coins arrondis ; désactivé = interface sans arrondi
   titleBar: TitleBarMode; // barre de titre personnalisée intégrée ou barre système native
   iconLibrary: IconLibrary; // bibliothèque d'icônes de l'interface (lucide, sketchy)
+  memoryMethod: MemoryMethod; // méthode de calcul de la mémoire des processus
   permissions: Permissions;
 }
 
@@ -72,6 +84,7 @@ export const DEFAULTS: Settings = {
   roundedInterface: true,
   titleBar: "native",
   iconLibrary: "sketchy",
+  memoryMethod: "rss",
   permissions: { scanHome: true, deleteFiles: true, systemChanges: true, internetAccess: true },
 };
 
@@ -83,6 +96,12 @@ type StoredSettings = Partial<Settings> & { interfaceV2?: boolean };
 /** Ne garde que des identifiants de page valides (chaînes de caractères). */
 const pageIds = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
+
+/** Une méthode stockée doit exister et être prise en charge sur la plateforme. */
+const memoryMethod = (value: unknown): MemoryMethod =>
+  SUPPORTED_MEMORY_METHODS.includes(value as MemoryMethod)
+    ? (value as MemoryMethod)
+    : DEFAULTS.memoryMethod;
 
 export function load(): Settings {
   try {
@@ -116,6 +135,7 @@ export function load(): Settings {
       hiddenPages: pageIds(p.hiddenPages),
       permissions: { ...DEFAULTS.permissions, ...p.permissions },
       iconLibrary: p.iconLibrary === "lucide" || p.iconLibrary === "sketchy" ? p.iconLibrary : DEFAULTS.iconLibrary,
+      memoryMethod: memoryMethod(p.memoryMethod),
     };
   } catch {
     return DEFAULTS;
