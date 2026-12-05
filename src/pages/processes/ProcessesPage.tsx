@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ChevronDown, ChevronUp, Cpu, Search, X } from "@/core/ui";
 import { bytes, percentValue } from "@/core/format";
 import { Card, Empty, Loading, Notice, PageHeader } from "@/core/ui";
 import { usePermission, useSettings } from "@/core/settings/SettingsProvider";
-import { listProcesses, processDetails, restartProcess, stopProcess } from "./api";
+import { MEMORY_METHOD_DESCRIPTION_KEYS, MEMORY_METHOD_LABEL_KEYS } from "@/core/settings/memoryMethods";
+import { listProcesses, processDetails, processMemories, restartProcess, stopProcess } from "./api";
 import type { ProcessDetails, ProcessInfo, SortKey } from "./types";
 import { ProcessContextMenu } from "./components/ProcessContextMenu";
 import { ProcessDetailsModal } from "./components/ProcessDetailsModal";
@@ -27,6 +28,24 @@ interface MenuState {
   process: ProcessInfo;
 }
 
+interface SortState {
+  key: SortKey;
+  desc: boolean;
+}
+
+/** Filtre, trie puis limite la liste, sans dépendre d'un rendu React. */
+function arrange(rows: ProcessInfo[], search: string, sort: SortState, limit: number, language: string) {
+  const filtered = search
+    ? rows.filter((p) => p.name.toLowerCase().includes(search) || String(p.pid).includes(search))
+    : rows;
+  const dir = sort.desc ? -1 : 1;
+  const sorted = [...filtered].sort((a, b) => {
+    if (sort.key === "name") return a.name.localeCompare(b.name, language) * dir;
+    return (a[sort.key] - b[sort.key]) * dir;
+  });
+  return { filtered, visible: limit ? sorted.slice(0, limit) : sorted };
+}
+
 export function ProcessesPage() {
   const { t, i18n } = useTranslation();
   const { settings } = useSettings();
@@ -37,28 +56,57 @@ export function ProcessesPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [limit, setLimit] = useState(50);
   const [query, setQuery] = useState("");
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "memory", desc: true });
+  const [sort, setSort] = useState<SortState>({ key: "memory", desc: true });
   const [menu, setMenu] = useState<MenuState | null>(null);
   const [detailsProcess, setDetailsProcess] = useState<ProcessInfo | null>(null);
   const [details, setDetails] = useState<ProcessDetails | null>(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [detailsError, setDetailsError] = useState<string | null>(null);
+  const requestId = useRef(0);
 
+  const search = query.trim().toLowerCase();
+  const memoryMethod = settings.memoryMethod;
   const cpu = (value: number) => (value >= 0.05 ? percentValue(value, 1) : "—");
   const rate = (value: number) => (value ? t("common.perSecond", { value: bytes(value) }) : "—");
 
-  const load = useCallback(
-    () =>
-      listProcesses()
-        .then((list) => {
-          setRows(list);
-          setError(null);
-        })
-        .catch((e) => {
-          setError((e as Error).message);
-        }),
-    [],
-  );
+  const load = useCallback(async () => {
+    const id = ++requestId.current;
+    try {
+      const list = await listProcesses();
+      let next = list;
+
+      // PSS et mémoire privée ne sont calculées que pour les lignes visibles.
+      // On répète la sélection si les valeurs exactes font entrer de nouveaux
+      // processus dans la limite affichée.
+      if (memoryMethod !== "rss") {
+        const values = new Map<number, number>();
+        const attempted = new Set<number>();
+        for (let pass = 0; pass < 5; pass += 1) {
+          const { visible } = arrange(next, search, sort, limit, i18n.language);
+          const missing = visible
+            .map((p) => p.pid)
+            .filter((pid) => !attempted.has(pid));
+          if (!missing.length) break;
+
+          const memories = await processMemories(missing, memoryMethod);
+          for (const pid of missing) attempted.add(pid);
+          for (const [pid, value] of Object.entries(memories)) {
+            values.set(Number(pid), value);
+          }
+          next = list.map((p) => {
+            const value = values.get(p.pid);
+            return value === undefined ? p : { ...p, memory: value };
+          });
+        }
+      }
+
+      if (id !== requestId.current) return;
+      setRows(next);
+      setError(null);
+    } catch (e) {
+      if (id === requestId.current) setError((e as Error).message);
+    }
+  }, [memoryMethod, search, sort, limit, i18n.language]);
 
   useEffect(() => {
     let alive = true;
@@ -70,6 +118,7 @@ export function ProcessesPage() {
     return () => {
       alive = false;
       clearInterval(id);
+      requestId.current += 1;
     };
   }, [interval, load]);
 
@@ -114,7 +163,7 @@ export function ProcessesPage() {
     setDetailsError(null);
     setDetailsLoading(true);
     try {
-      setDetails(await processDetails(process.pid));
+      setDetails(await processDetails(process.pid, memoryMethod));
     } catch {
       setDetailsError(t("processes.details.error"));
     } finally {
@@ -128,28 +177,20 @@ export function ProcessesPage() {
     setDetailsError(null);
   };
 
-  const search = query.trim().toLowerCase();
-
-  const filtered = useMemo(() => {
-    if (!rows) return [];
-    if (!search) return rows;
-    return rows.filter((p) => p.name.toLowerCase().includes(search) || String(p.pid).includes(search));
-  }, [rows, search]);
-
-  const visible = useMemo(() => {
-    const dir = sort.desc ? -1 : 1;
-    const sorted = [...filtered].sort((a, b) => {
-      if (sort.key === "name") return a.name.localeCompare(b.name, i18n.language) * dir;
-      return (a[sort.key] - b[sort.key]) * dir;
-    });
-    return limit ? sorted.slice(0, limit) : sorted;
-  }, [filtered, sort, limit, i18n.language]);
+  const { filtered, visible } = useMemo(() => {
+    if (!rows) return { filtered: [] as ProcessInfo[], visible: [] as ProcessInfo[] };
+    return arrange(rows, search, sort, limit, i18n.language);
+  }, [rows, search, sort, limit, i18n.language]);
 
   // Nouvelle colonne : décroissant pour les nombres, croissant pour le nom.
   const toggle = (key: SortKey) =>
     setSort((s) => (s.key === key ? { key, desc: !s.desc } : { key, desc: key !== "name" }));
 
   const sortColumn = COLUMNS.find((c) => c.key === sort.key) ?? COLUMNS[0];
+  const memoryMethodLabel = t(MEMORY_METHOD_LABEL_KEYS[memoryMethod]);
+  const memoryMethodHint = t("processes.memoryMethodHint", {
+    description: t(MEMORY_METHOD_DESCRIPTION_KEYS[memoryMethod]),
+  });
 
   return (
     <>
@@ -221,9 +262,15 @@ export function ProcessesPage() {
                     key={col.key}
                     className={`proc-sort ${col.numeric ? "num" : ""} ${col.disk ? "proc-disk" : ""} ${active ? "on" : ""}`}
                     onClick={() => toggle(col.key)}
-                    title={t("processes.sortBy", { column: t(col.sortKey) })}
+                    title={
+                      col.key === "memory"
+                        ? `${t("processes.sortBy", { column: t(col.sortKey) })} · ${memoryMethodHint}`
+                        : t("processes.sortBy", { column: t(col.sortKey) })
+                    }
                   >
-                    {t(col.labelKey)}
+                    {col.key === "memory"
+                      ? t("processes.columns.memoryWithMethod", { method: memoryMethodLabel })
+                      : t(col.labelKey)}
                     {active && (sort.desc ? <ChevronDown size={12} /> : <ChevronUp size={12} />)}
                   </button>
                 );
@@ -280,6 +327,7 @@ export function ProcessesPage() {
         details={details}
         loading={detailsLoading}
         error={detailsError}
+        memoryMethod={memoryMethod}
       />
     </>
   );

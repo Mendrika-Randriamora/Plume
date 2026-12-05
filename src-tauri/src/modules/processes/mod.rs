@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::{
     collections::HashMap,
     ffi::OsString,
@@ -11,6 +11,25 @@ use sysinfo::{Pid, ProcessRefreshKind, ProcessStatus, ProcessesToUpdate, Signal,
 
 use crate::{modules::updates::exec_root, shared::blocking};
 
+/// Méthode de calcul de la mémoire d'un processus.
+#[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum MemoryMethod {
+    /// Mémoire résidente totale, mémoire partagée incluse.
+    #[default]
+    Rss,
+    /// Mémoire résidente moins la mémoire partagée (comme le moniteur GNOME).
+    Private,
+    /// Mémoire privée plus une part proportionnelle de la mémoire partagée.
+    Pss,
+}
+
+/// Lire smaps_rollup est bien plus coûteux que lire statm : on garde les
+/// valeurs PSS quelques secondes pour les processus affichés. La liste reste
+/// rafraîchie chaque seconde ; seules les valeurs PSS sont réutilisées.
+#[cfg(target_os = "linux")]
+const PSS_CACHE_TTL: Duration = Duration::from_secs(5);
+
 /// État partagé : sysinfo calcule l'utilisation CPU par différence entre deux
 /// relevés, et les octets disque sont cumulés depuis le lancement du processus.
 pub struct ProcessesState {
@@ -22,6 +41,9 @@ struct Inner {
     last: Instant,
     /// Total lu/écrit par PID au relevé précédent.
     io: HashMap<u32, (u64, u64)>,
+    /// Valeurs PSS récentes des processus affichés, avec leur date de lecture.
+    #[cfg(target_os = "linux")]
+    pss_cache: HashMap<u32, (u64, Instant)>,
 }
 
 impl Default for ProcessesState {
@@ -31,6 +53,8 @@ impl Default for ProcessesState {
                 sys: System::new(),
                 last: Instant::now(),
                 io: HashMap::new(),
+                #[cfg(target_os = "linux")]
+                pss_cache: HashMap::new(),
             })),
         }
     }
@@ -47,6 +71,95 @@ pub struct ProcessInfo {
     /// Octets lus / écrits par seconde depuis le dernier relevé.
     read: u64,
     write: u64,
+}
+
+#[cfg(target_os = "linux")]
+fn page_size() -> u64 {
+    use std::sync::OnceLock;
+
+    static PAGE_SIZE: OnceLock<u64> = OnceLock::new();
+    *PAGE_SIZE.get_or_init(|| {
+        let value = unsafe { libc::sysconf(libc::_SC_PAGESIZE) };
+        if value > 0 {
+            value as u64
+        } else {
+            4096
+        }
+    })
+}
+
+/// Résident et partagé d'un processus, en octets, lus depuis statm.
+#[cfg(target_os = "linux")]
+fn statm_memory(pid: u32) -> Option<(u64, u64)> {
+    let text = std::fs::read_to_string(format!("/proc/{pid}/statm")).ok()?;
+    let mut fields = text.split_whitespace();
+    let _size = fields.next()?;
+    let resident: u64 = fields.next()?.parse().ok()?;
+    let shared: u64 = fields.next()?.parse().ok()?;
+    let page = page_size();
+    Some((resident.saturating_mul(page), shared.saturating_mul(page)))
+}
+
+#[cfg(target_os = "linux")]
+fn rss_memory(pid: u32) -> Option<u64> {
+    statm_memory(pid).map(|(rss, _)| rss)
+}
+
+/// RSS moins la mémoire partagée : la valeur utilisée par le moniteur GNOME.
+#[cfg(target_os = "linux")]
+fn private_memory(pid: u32) -> Option<u64> {
+    statm_memory(pid).map(|(rss, shared)| rss.saturating_sub(shared))
+}
+
+/// Lit le champ Pss de smaps_rollup. Peut échouer pour un processus d'un autre
+/// utilisateur ou s'il disparaît pendant la lecture.
+#[cfg(target_os = "linux")]
+fn pss_memory(pid: u32) -> Option<u64> {
+    use std::io::{BufRead, BufReader};
+
+    let file = std::fs::File::open(format!("/proc/{pid}/smaps_rollup")).ok()?;
+    for line in BufReader::new(file).lines() {
+        let line = line.ok()?;
+        let Some(value) = line.strip_prefix("Pss:") else {
+            continue;
+        };
+        let kb: u64 = value.split_whitespace().next()?.parse().ok()?;
+        return Some(kb.saturating_mul(1024));
+    }
+    None
+}
+
+#[cfg(target_os = "linux")]
+fn cached_pss(pid: u32, cache: &mut HashMap<u32, (u64, Instant)>) -> Option<u64> {
+    let now = Instant::now();
+    if let Some((value, at)) = cache.get(&pid) {
+        if now.saturating_duration_since(*at) < PSS_CACHE_TTL {
+            return Some(*value);
+        }
+    }
+
+    let value = pss_memory(pid).or_else(|| rss_memory(pid))?;
+    cache.insert(pid, (value, now));
+    Some(value)
+}
+
+#[cfg(target_os = "linux")]
+fn resolve_memory(
+    pid: u32,
+    method: MemoryMethod,
+    rss: u64,
+    cache: &mut HashMap<u32, (u64, Instant)>,
+) -> u64 {
+    match method {
+        MemoryMethod::Rss => rss,
+        MemoryMethod::Private => private_memory(pid).unwrap_or(rss),
+        MemoryMethod::Pss => cached_pss(pid, cache).unwrap_or(rss),
+    }
+}
+
+#[cfg(not(target_os = "linux"))]
+fn resolve_memory(_pid: u32, _method: MemoryMethod, rss: u64) -> u64 {
+    rss
 }
 
 /// Liste des processus en cours, triée par mémoire décroissante.
@@ -116,6 +229,47 @@ pub async fn list_processes(
         i.io = seen;
 
         out.sort_by_key(|p| std::cmp::Reverse(p.memory));
+        Ok(out)
+    })
+    .await
+}
+
+/// Calcule la mémoire de la méthode active pour les seuls processus affichés.
+/// La page fournit les PID après filtre, tri et limite, ce qui évite de lire
+/// smaps_rollup pour toute la table des processus.
+#[tauri::command]
+pub async fn process_memories(
+    state: tauri::State<'_, ProcessesState>,
+    method: MemoryMethod,
+    pids: Vec<u32>,
+) -> Result<HashMap<u32, u64>, String> {
+    let inner = state.inner.clone();
+    blocking(move || {
+        let mut out = HashMap::with_capacity(pids.len());
+
+        #[cfg(target_os = "linux")]
+        {
+            let mut i = inner
+                .lock()
+                .map_err(|_| "processes_unavailable".to_string())?;
+            let wanted: std::collections::HashSet<u32> = pids.iter().copied().collect();
+            i.pss_cache.retain(|pid, _| wanted.contains(pid));
+
+            for pid in pids {
+                let value = match method {
+                    MemoryMethod::Rss => rss_memory(pid),
+                    MemoryMethod::Private => private_memory(pid).or_else(|| rss_memory(pid)),
+                    MemoryMethod::Pss => cached_pss(pid, &mut i.pss_cache),
+                };
+                if let Some(value) = value {
+                    out.insert(pid, value);
+                }
+            }
+        }
+
+        #[cfg(not(target_os = "linux"))]
+        let _ = (inner, method, pids);
+
         Ok(out)
     })
     .await
@@ -196,6 +350,7 @@ fn resolve_user(id: Option<&sysinfo::Uid>) -> String {
 pub async fn process_details(
     state: tauri::State<'_, ProcessesState>,
     pid: u32,
+    method: MemoryMethod,
 ) -> Result<ProcessDetails, String> {
     let inner = state.inner.clone();
     blocking(move || {
@@ -207,7 +362,7 @@ pub async fn process_details(
         let process = i.sys.process(pid).ok_or("process_not_found")?;
         let io = process.disk_usage();
 
-        Ok(ProcessDetails {
+        let mut details = ProcessDetails {
             pid: process.pid().as_u32(),
             parent: process.parent().map(|parent| parent.as_u32()),
             name: process.name().to_string_lossy().into_owned(),
@@ -234,7 +389,18 @@ pub async fn process_details(
             write: io.total_written_bytes,
             user: resolve_user(process.user_id()),
             user_id: process.user_id().map(|id| format!("{id:?}")),
-        })
+        };
+
+        #[cfg(target_os = "linux")]
+        {
+            details.memory = resolve_memory(pid.as_u32(), method, details.memory, &mut i.pss_cache);
+        }
+        #[cfg(not(target_os = "linux"))]
+        {
+            details.memory = resolve_memory(pid.as_u32(), method, details.memory);
+        }
+
+        Ok(details)
     })
     .await
 }

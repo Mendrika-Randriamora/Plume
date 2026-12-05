@@ -50,6 +50,7 @@ fn main() {
             modules::home::reveal,
             modules::resources::resource_snapshot,
             modules::processes::list_processes,
+            modules::processes::process_memories,
             modules::processes::process_details,
             modules::processes::stop_process,
             modules::processes::restart_process,

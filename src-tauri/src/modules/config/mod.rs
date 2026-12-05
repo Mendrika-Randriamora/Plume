@@ -264,6 +264,7 @@ fn validate_candidate(path: &Path, content: &str, root: bool) -> Result<(), Stri
 
 fn write_user(path: &Path, content: &str) -> Result<(), String> {
     let parent = path.parent().ok_or("config_write_failed")?;
+    #[cfg(unix)]
     let metadata = fs::metadata(path).map_err(|_| "config_write_failed".to_string())?;
     let file_name = path
         .file_name()
