@@ -1,9 +1,16 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod cli;
 mod modules;
 mod shared;
 
 fn main() {
+    // Les commandes de terminal (aide, version, mise à jour, documentation)
+    // sont traitées avant toute initialisation graphique.
+    if cli::run() {
+        return;
+    }
+
     // Sous Wayland, GNOME résout l'icône depuis le fichier .desktop dès
     // l'apparition de la fenêtre : l'entrée doit donc exister avant Tauri.
     #[cfg(target_os = "linux")]
