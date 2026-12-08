@@ -137,9 +137,7 @@ body.resizing { cursor: col-resize; user-select: none; }
     radial-gradient(55% 60% at 55% 0%, color-mix(in srgb, var(--ink) 8%, transparent), transparent 70%),
     radial-gradient(50% 60% at 100% 100%, color-mix(in srgb, var(--ink) 6%, transparent), transparent 70%);
 }
-/* La barre de titre et la barre latérale restent d'un seul tenant : fond uni,
-   sans effet de verre ni halo. */
-.shell.shell-rounded .title-bar { background: var(--bg); }
+/* La barre latérale reste d'un seul tenant avec le fond : pas de verre ni halo. */
 .shell.shell-rounded .sidebar { background: var(--bg); border-right: 0; }
 /* Pas de trait visible sur la poignée dans l'interface arrondie. */
 .shell.shell-rounded .sidebar-resizer::after,
@@ -162,6 +160,15 @@ body.resizing { cursor: col-resize; user-select: none; }
   scrollbar-width: none;
 }
 .shell.shell-rounded .content::-webkit-scrollbar { width: 0; height: 0; }
+
+/* Barre de titre personnalisée : elle flotte au-dessus du contenu et ne réserve
+   plus de bande dans la mise en page. La sidebar et la page remontent ensemble
+   de 28 px ; il reste 8 px de réserve pour que l'en-tête de page ne passe pas
+   sous les boutons flottants. Le même décalage est appliqué partout, donc les
+   distances entre composants restent inchangées. */
+.shell.shell-custom-titlebar .content { padding-top: 36px; }
+.shell.shell-custom-titlebar .sidebar { padding-top: 28px; }
+.shell.shell-custom-titlebar .sidebar-toggle { top: 27px; }
 
 /* Cartes */
 .card { background: var(--surface); border-radius: var(--radius); padding: 18px 20px; }
@@ -548,30 +555,49 @@ label.field { cursor: pointer; }
 .chip-button:hover:not(:disabled) { border-color: var(--muted); }
 .chip-button:disabled { cursor: default; opacity: 0.6; }
 
-/* Barre de titre personnalisée : même fond que la barre latérale. */
+/* Barre de titre personnalisée : calque transparent, sans hauteur réservée.
+   Seule la zone de drag (le header lui-même) capte les clics ; les boutons
+   ronds flottent au-dessus du contenu en haut à droite. */
 .title-bar {
-  position: relative;
-  z-index: 30;
-  flex: none;
-  height: 36px;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 40px;
+  z-index: 40;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 12px;
-  background: var(--bg);
+  align-items: flex-start;
+  justify-content: flex-end;
+  padding: 14px 14px 0;
+  background: transparent;
   user-select: none;
 }
-.title-bar-side { display: flex; align-items: center; min-width: 0; }
-.title-bar-side-left { flex: 1; min-width: 0; }
-.title-bar-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 0.9em; font-weight: 500; }
-.title-bar-actions { display: flex; align-items: center; gap: 2px; flex: none; }
-.title-bar .btn { padding: 0; width: 44px; height: 36px; display: inline-flex; align-items: center; justify-content: center; color: var(--text-muted); }
-.title-bar .btn:hover:not(:disabled) { background: var(--hover); color: var(--text); }
-.title-bar .btn.close:hover:not(:disabled) { background: var(--hover); color: var(--danger); }
+.title-bar-actions { display: flex; align-items: center; gap: 7px; flex: none; pointer-events: none; }
+.title-bar .btn {
+  pointer-events: auto;
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.title-bar .btn svg { width: 13px; height: 13px; }
+.title-bar .btn:hover:not(:disabled) { background: rgba(255, 255, 255, 0.14); color: var(--text); }
+.title-bar .btn.close:hover:not(:disabled) { background: var(--danger); color: #fff; }
+.title-bar .btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .title-bar .btn:disabled { opacity: 0.45; cursor: default; }
 
-/* Zones de redimensionnement aux bords et coins de la fenêtre (Wayland). */
-.window-resize { position: absolute; inset: 0; pointer-events: none; z-index: 20; }
+/* Zones de redimensionnement aux bords et coins de la fenêtre (Wayland).
+   Elles restent au-dessus de la barre flottante pour que les bords de la
+   fenêtre demeurent redimensionnables. */
+.window-resize { position: absolute; inset: 0; pointer-events: none; z-index: 50; }
 .resize-zone { position: absolute; pointer-events: auto; }
 .resize-zone.north { top: 0; left: 0; right: 0; height: 6px; cursor: ns-resize; }
 .resize-zone.south { bottom: 0; left: 0; right: 0; height: 6px; cursor: ns-resize; }

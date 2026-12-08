@@ -1,4 +1,8 @@
 node_modules
 dist
+.astro
+!docs/dist/
+docs/dist/*
+!docs/dist/.gitkeep
 src-tauri/target
 src-tauri/gen

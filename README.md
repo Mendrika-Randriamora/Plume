@@ -22,6 +22,25 @@ npm run tauri build     # paquets dans src-tauri/target/release/bundle/ (.deb, .
 
 Icône personnalisée : `npm run tauri icon mon-logo.png` (remplace src-tauri/icons).
 
+## Ligne de commande
+
+Le binaire installé sert aussi de point d'entrée en terminal :
+
+```bash
+plume                # lance l'application
+plume help           # liste les commandes
+plume version        # version installée
+plume check-update   # vérifie les mises à jour sans ouvrir de fenêtre
+plume update         # télécharge et installe la mise à jour
+plume doc            # sert la documentation locale et l'ouvre dans le navigateur
+```
+
+`plume doc` s'appuie sur la documentation construite dans `docs/dist`. En développement, la
+construire avec `npm run docs:build` ; elle est aussi générée automatiquement avant chaque
+`npm run build`. Les pages sont des fichiers Markdown dans `docs/src/content/docs/`, rendus en
+HTML par Astro.
+
+
 ## Structure modulaire
 
 ```

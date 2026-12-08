@@ -4,13 +4,12 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { Button } from "@/core/ui";
 import { useMaximized } from "./useMaximized";
 
-interface Props {
-  /** Titre discret de la page active, sans renvoi avec le logo de la barre latérale. */
-  title: string;
-}
-
-/** Barre de titre personnalisée : zone de drag, commandes de la fenêtre. */
-export function TitleBar({ title }: Props) {
+/**
+ * Barre de titre personnalisée : simple calque flottant au-dessus du contenu.
+ * Elle ne réserve aucune hauteur dans la mise en page ; seule la zone de drag
+ * reste active, les trois commandes de fenêtre sont posées en haut à droite.
+ */
+export function TitleBar() {
   const { t } = useTranslation();
   const maximized = useMaximized();
   const window = getCurrentWindow();
@@ -26,12 +25,7 @@ export function TitleBar({ title }: Props) {
 
   return (
     <header className="title-bar" data-tauri-drag-region>
-      <div className="title-bar-side" data-tauri-drag-region>
-        <span className="title-bar-title" data-tauri-drag-region>
-          {title}
-        </span>
-      </div>
-      <div className="title-bar-actions" data-tauri-drag-region>
+      <div className="title-bar-actions">
         <Button
           icon={Minus}
           variant="ghost"
