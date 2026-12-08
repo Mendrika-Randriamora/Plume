@@ -12,7 +12,8 @@
     "check:i18n": "node scripts/check-i18n.mjs",
     "licenses": "node scripts/generate-third-party-licenses.mjs",
     "licenses:strict": "node scripts/generate-third-party-licenses.mjs --strict",
-    "prebuild": "npm run licenses"
+    "docs:build": "astro build --root docs && node scripts/ensure-docs-dist.mjs",
+    "prebuild": "npm run licenses && npm run docs:build"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -42,6 +43,7 @@
     "@typescript-eslint/eslint-plugin": "^8.13.0",
     "@typescript-eslint/parser": "^8.13.0",
     "@vitejs/plugin-react": "^4.3.3",
+    "astro": "^5.18.2",
     "eslint": "^9.14.0",
     "eslint-plugin-react": "^7.37.2",
     "eslint-plugin-react-hooks": "^5.0.0",

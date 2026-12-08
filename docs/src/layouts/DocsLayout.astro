@@ -1,0 +1,253 @@
+---
+import { getCollection } from "astro:content";
+import PlumeMark from "../components/PlumeMark.astro";
+
+const docs = (await getCollection("docs")).sort((a, b) => a.data.order - b.data.order);
+const current = Astro.url.pathname.replace(/\/$/, "") || "/";
+const title = Astro.props.title;
+const pageTitle = title ? `${title} · Documentation Plume` : "Documentation Plume";
+const active = (id: string) =>
+  current === `/${id}` || current === `/${id}/` || (current === "/" && id === "home");
+---
+
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content="Documentation technique de Plume." />
+    <script is:inline>
+      (() => {
+        const KEY = "plume.docs.theme";
+        const root = document.documentElement;
+        let stored = null;
+        try {
+          stored = localStorage.getItem(KEY);
+        } catch {
+          /* stockage indisponible : on suit le système */
+        }
+        root.dataset.theme =
+          stored === "light" || stored === "dark"
+            ? stored
+            : window.matchMedia("(prefers-color-scheme: dark)").matches
+              ? "dark"
+              : "light";
+      })();
+    </script>
+  </head>
+  <body>
+    <div class="docs-shell">
+      <aside class="docs-sidebar">
+        <a class="brand" href="/">
+          <PlumeMark />
+          <span>Documentation</span>
+        </a>
+        <nav aria-label="Pages de l'application">
+          <ul>
+            {
+              docs.map((entry) => (
+                <li>
+                  <a
+                    href={`/${entry.id}/`}
+                    class:list={{ active: active(entry.id) }}
+                  >
+                    {entry.data.title}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+        <button class="theme-toggle" type="button">Thème sombre</button>
+      </aside>
+      <main class="docs-content">
+        <slot />
+      </main>
+    </div>
+    <script is:inline>
+      (() => {
+        const KEY = "plume.docs.theme";
+        const root = document.documentElement;
+        const button = document.querySelector(".theme-toggle");
+        if (!button) return;
+
+        const label = () => {
+          const dark = root.dataset.theme === "dark";
+          button.textContent = dark ? "Thème clair" : "Thème sombre";
+          button.setAttribute(
+            "aria-label",
+            dark ? "Activer le thème clair" : "Activer le thème sombre",
+          );
+        };
+
+        label();
+        button.addEventListener("click", () => {
+          root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+          try {
+            localStorage.setItem(KEY, root.dataset.theme);
+          } catch {
+            /* stockage indisponible : le choix reste valable pour la page */
+          }
+          label();
+        });
+
+        // Sans choix enregistré, suivre les changements du système.
+        const system = window.matchMedia("(prefers-color-scheme: dark)");
+        system.addEventListener("change", (event) => {
+          let stored = null;
+          try {
+            stored = localStorage.getItem(KEY);
+          } catch {
+            /* stockage indisponible */
+          }
+          if (stored === "light" || stored === "dark") return;
+          root.dataset.theme = event.matches ? "dark" : "light";
+          label();
+        });
+      })();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: light;
+    --bg: #ffffff;
+    --ink: #222222;
+    --line: #cccccc;
+    --sidebar: #f7f6f3;
+    --code-bg: #f0eeea;
+    --link: #1d4ed8;
+  }
+
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #1f2123;
+    --ink: #e8e5de;
+    --line: #3d4043;
+    --sidebar: #26282b;
+    --code-bg: #34373a;
+    --link: #93c5fd;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+  }
+</style>
+
+<style>
+  :root {
+    font-family: system-ui, sans-serif;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+
+  .docs-shell {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    min-height: 100vh;
+  }
+
+  .docs-sidebar {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    height: 100vh;
+    overflow-y: auto;
+    padding: 1.5rem 1rem;
+    border-right: 1px solid var(--line);
+    background: var(--sidebar);
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    font-weight: 700;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .brand :global(svg) {
+    flex: none;
+  }
+
+  .docs-sidebar ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .docs-sidebar nav a {
+    display: block;
+    padding: 0.15rem 0;
+    color: inherit;
+    text-decoration: none;
+  }
+
+  .docs-sidebar nav a.active {
+    font-weight: 700;
+  }
+
+  .theme-toggle {
+    margin-top: 1.5rem;
+    padding: 0.3rem 0.6rem;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .theme-toggle:hover {
+    border-color: var(--ink);
+  }
+
+  .docs-content {
+    max-width: 900px;
+    padding: 2rem;
+  }
+
+  .docs-content a {
+    color: var(--link);
+  }
+
+  .docs-content code {
+    padding: 0.1rem 0.25rem;
+    border-radius: 3px;
+    background: var(--code-bg);
+  }
+
+  .docs-content pre {
+    overflow-x: auto;
+    padding: 0.75rem;
+    border-radius: 4px;
+    background: var(--code-bg);
+  }
+
+  .docs-content pre code {
+    padding: 0;
+    background: none;
+  }
+
+  @media (max-width: 760px) {
+    .docs-shell {
+      grid-template-columns: 1fr;
+    }
+
+    .docs-sidebar {
+      position: static;
+      height: auto;
+      overflow: visible;
+      border-right: 0;
+      border-bottom: 1px solid var(--line);
+    }
+  }
+</style>
