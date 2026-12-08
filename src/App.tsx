@@ -1,5 +1,4 @@
 import { Suspense, useEffect, useMemo, useState } from "react";
-import { useTranslation } from "react-i18next";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { pages, visiblePages } from "@/pages/registry";
 import { Sidebar } from "@/core/layout/Sidebar";
@@ -18,7 +17,6 @@ import { sampleHomeStats, loadHighlights, loadObsolete } from "@/pages/home/live
 import { sampleResources } from "@/pages/resources/live";
 
 export default function App() {
-  const { t } = useTranslation();
   const { settings, titleBarMode } = useSettings();
   const visible = useMemo(
     () => visiblePages(settings.pageOrder, settings.hiddenPages),
@@ -61,8 +59,12 @@ export default function App() {
     <NotificationProvider>
       <DiagnosticProvider>
         <NavContext.Provider value={{ go: setCurrent }}>
-          <div className={`shell ${settings.roundedInterface ? "shell-rounded" : ""}`}>
-            {showTitleBar && <TitleBar title={t(page.label)} />}
+          <div
+            className={`shell ${settings.roundedInterface ? "shell-rounded" : ""} ${
+              showTitleBar ? "shell-custom-titlebar" : ""
+            }`}
+          >
+            {showTitleBar && <TitleBar />}
             <div className="shell-body">
               <Sidebar current={current} onSelect={setCurrent} />
               <main className="content">
